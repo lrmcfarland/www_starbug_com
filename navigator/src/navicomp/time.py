@@ -12,7 +12,14 @@ from zoneinfo import ZoneInfo, available_timezones
 import numpy as np
 
 from navicomp import Space, ValueWithUnits
-from navicomp.transforms import dms_to_degrees
+from navicomp.transforms import (
+    dms_to_degrees,
+    degrees_to_dms,
+    hours_to_hms,
+    find_days,
+    find_hours,
+    find_degrees,
+)
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -158,7 +165,7 @@ class Meeus(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        jd = cls.Julian_day(a_datetime)["value"]
+        jd = find_days(cls.Julian_day(a_datetime))
         t = (jd - cls.JD2k) / 36525.0  # eq. 12.1
         gmst = (
             280.46061837
@@ -230,7 +237,8 @@ class Meeus(Transforms):
             dms_to_degrees(0, 0, 0.001813),
         ]
 
-        T = (cls.Julian_day(a_datetime)["value"] - cls.JD2k) / 36525.0
+        JDE = find_days(cls.Julian_day(a_datetime))
+        T = (JDE - cls.JD2k) / 36525.0
         ε = 0
         for i in range(len(obe)):
             ε += obe[i] * math.pow(T, i)
@@ -254,7 +262,7 @@ class USN(Transforms):
         Returns:
             float: The Julian date of the previous midnight.
         """
-        JDtt = cls.Julian_day(a_datetime)["value"]
+        JDtt = find_days(cls.Julian_day(a_datetime))
         jd_floor = floor(JDtt)
         if JDtt - jd_floor >= 0.5:
             jdo = jd_floor + 0.5
@@ -272,10 +280,10 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        JDtt = cls.Julian_day(a_datetime)["value"]
+        JDtt = find_days(cls.Julian_day(a_datetime))
 
         # Julian date of the previous midnight
-        jdo = cls.JDo(a_datetime)["value"]
+        jdo = find_days(cls.JDo(a_datetime))
 
         Dut = jdo - cls.JD2k
         h = (JDtt - jdo) * 24.0
@@ -303,7 +311,7 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        JDtt = cls.Julian_day(a_datetime)["value"]
+        JDtt = find_days(cls.Julian_day(a_datetime))
         gmst = 18.697375 + 24.065709824279 * (JDtt - cls.JD2k)
         gmst = gmst % 24.0
         return {"value": gmst, "units": "hours"}
@@ -320,7 +328,7 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: the mean obliquity of the ecliptic in degrees.
         """
-        JDtt = cls.Julian_day(a_datetime)["value"]
+        JDtt = find_days(cls.Julian_day(a_datetime))
         Dtt = JDtt - cls.JD2k
         obliquity = 23.4393 - 0.0000004 * Dtt
         return {"value": obliquity, "units": "degrees"}
@@ -337,16 +345,16 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GAST value in hours.
         """
-        JDtt = cls.Julian_day(a_datetime)["value"]
+        JDtt = find_days(cls.Julian_day(a_datetime))
         Dtt = JDtt - cls.JD2k
-        gmst = cls.GMST(a_datetime)["value"]
-        obliquity = cls.obliquity_mean(a_datetime)["value"]
-        ε = Space.deg2rad(obliquity)
-        Ω = Space.deg2rad(125.04 - 0.052954 * Dtt)
-        L = Space.deg2rad(280.47 + 0.98565 * Dtt)
+        gmst = find_hours(cls.GMST(a_datetime))
+        ε = find_degrees(cls.obliquity_mean(a_datetime))
+        ε_rad = np.radians(ε)
+        Ω_rad = np.radians(125.04 - 0.052954 * Dtt)
+        L_rad = np.radians(280.47 + 0.98565 * Dtt)
         # equation of the equinoxes
-        Δψ = -0.000319 * np.sin(Ω) - 0.000024 * np.sin(2 * L)
-        gast = gmst + (Δψ * np.cos(ε)) / 15.0
+        Δψ = -0.000319 * np.sin(Ω_rad) - 0.000024 * np.sin(2 * L_rad)
+        gast = gmst + (Δψ * np.cos(ε_rad)) / 15.0
         gast %= 24.0
         return {"value": gast, "units": "hours"}
 
@@ -364,11 +372,12 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the LMST value in hours.
         """
-        if a_longitude["units"] != "degrees":
-            raise ValueError("Longitude must be in degrees.")
-        gmst = cls.GMST(a_datetime)["value"]
-        lmst = (gmst + a_longitude["value"] / 15.0) % 24.0
-        return {"value": lmst, "units": "hours"}
+        longitude = find_degrees(a_longitude)
+        gmst = find_hours(cls.GMST(a_datetime))
+        lmst = (gmst + longitude / 15.0) % 24.0
+
+        logging.debug(f"USN LMST {hours_to_hms(lmst)} hms")
+        return ValueWithUnits(value=lmst, units="hours")
 
     @classmethod
     def LAST(cls, a_datetime: datetime, a_longitude: ValueWithUnits) -> ValueWithUnits:
@@ -384,11 +393,12 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the LAST value in hours.
         """
-        if a_longitude["units"] != "degrees":
-            raise ValueError("Longitude must be in degrees.")
-        gast = cls.GAST(a_datetime)["value"]
-        last = (gast + a_longitude["value"] / 15.0) % 24.0
-        return {"value": last, "units": "hours"}
+        longitude = find_degrees(a_longitude)
+        gast = find_hours(cls.GAST(a_datetime))
+        last = (gast + longitude / 15.0) % 24.0
+
+        logging.debug(f"USN LAST {hours_to_hms(last)} hms")
+        return ValueWithUnits(value=last, units="hours")
 
 
 class Wikipedia(Transforms):
@@ -412,7 +422,8 @@ class Wikipedia(Transforms):
             dms_to_degrees(0, 0, 0.001813),
         ]
 
-        T = (cls.Julian_day(a_datetime)["value"] - cls.JD2k) / 36525.0
+        JDE = find_days(cls.Julian_day(a_datetime))
+        T = (JDE - cls.JD2k) / 36525.0
         ε = 0
         for i in range(len(obe)):
             ε += obe[i] * math.pow(T, i)
@@ -431,6 +442,7 @@ class Wikipedia(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the ERA value in degrees.
         """
-        ut1 = cls.Julian_day(a_datetime)["value"] - cls.JD2k
+        JDE = find_days(cls.Julian_day(a_datetime))
+        ut1 = JDE - cls.JD2k
         era_radians = 2 * np.pi * (0.7790572732640 + 1.00273781191135448 * ut1)
         return {"value": np.degrees(era_radians) % 360.0, "units": "degrees"}

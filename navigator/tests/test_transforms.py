@@ -1,12 +1,19 @@
 """tests for navicomp.transforms module."""
 
+import numpy as np
 import pytest
 
+from navicomp import ValueWithUnits
 from navicomp.transforms import (
     degrees_to_dms,
     dms_to_degrees,
     hms_to_hours,
     hours_to_hms,
+    Error,
+    find_radians,
+    find_degrees,
+    find_hours,
+    find_days,
 )
 
 
@@ -172,3 +179,93 @@ class TestHMS:
         assert result[0] == expected[0]
         assert result[1] == expected[1]
         assert result[2] == pytest.approx(expected[2], abs=absolute_tolerance)
+
+
+class TestFindStuff:
+
+    @pytest.mark.parametrize(
+        "α",
+        [
+            ValueWithUnits(value=0, units="days"),
+            ValueWithUnits(value=0, units="weeks"),
+        ],
+    )
+    def test_find_unsupported_radians(
+        self,
+        α: ValueWithUnits,
+    ):
+        """Test unsupported type errors."""
+        with pytest.raises(
+            Error, match="Test values must be in radians, degrees or hours."
+        ):
+            find_radians(α, "Test")
+
+    @pytest.mark.parametrize(
+        "α, expected",
+        [
+            (ValueWithUnits(value=np.pi, units="radians"), np.pi),
+            (ValueWithUnits(value=180, units="degrees"), np.pi),
+            (ValueWithUnits(value=12, units="hours"), np.pi),
+            (ValueWithUnits(value=90, units="DeGrees"), np.pi / 2),
+            (ValueWithUnits(value=24, units="hrs"), 2 * np.pi),
+            (ValueWithUnits(value=2 * np.pi, units="Rad"), 2 * np.pi),
+        ],
+    )
+    def test_find_radians(self, α: ValueWithUnits, expected: float):
+        """Test find radians from valid value with units."""
+        assert find_radians(α) == expected
+
+    @pytest.mark.parametrize(
+        "α, expected",
+        [
+            (ValueWithUnits(value=np.pi, units="radians"), 180),
+            (ValueWithUnits(value=180, units="degrees"), 180),
+            (ValueWithUnits(value=12, units="hours"), 180),
+            (ValueWithUnits(value=90, units="DeGrees"), 180 / 2),
+            (ValueWithUnits(value=24, units="hrs"), 2 * 180),
+            (ValueWithUnits(value=2 * np.pi, units="Rad"), 2 * 180),
+        ],
+    )
+    def test_find_degrees(self, α: ValueWithUnits, expected: float):
+        """Test find radians from valid value with units."""
+        assert find_degrees(α) == expected
+
+    @pytest.mark.parametrize(
+        "α, expected",
+        [
+            (ValueWithUnits(value=np.pi, units="radians"), 180 / 15),
+            (ValueWithUnits(value=180, units="degrees"), 180 / 15),
+            (ValueWithUnits(value=12, units="hours"), 180 / 15),
+            (ValueWithUnits(value=90, units="DeGrees"), 180 / 15 / 2),
+            (ValueWithUnits(value=24, units="hrs"), 2 * 180 / 15),
+            (ValueWithUnits(value=2 * np.pi, units="Rad"), 2 * 180 / 15),
+        ],
+    )
+    def test_find_hours(self, α: ValueWithUnits, expected: float):
+        """Test find radians from valid value with units."""
+        assert find_hours(α) == expected
+
+    @pytest.mark.parametrize(
+        "α",
+        [
+            ValueWithUnits(value=0, units="hours"),
+            ValueWithUnits(value=0, units="degrees"),
+        ],
+    )
+    def test_find_unsupported_days(
+        self,
+        α: ValueWithUnits,
+    ):
+        """Test unsupported type errors."""
+        with pytest.raises(Error, match="Test values must be in days."):
+            find_days(α, "Test")
+
+    @pytest.mark.parametrize(
+        "α, expected",
+        [
+            (ValueWithUnits(value=np.pi, units="days"), np.pi),
+        ],
+    )
+    def test_find_days(self, α: ValueWithUnits, expected: float):
+        """Test find radians from valid value with units."""
+        assert find_days(α) == expected
