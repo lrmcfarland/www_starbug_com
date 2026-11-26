@@ -21,9 +21,41 @@ class TestDMS:
     """Test converting degree, minutes, seconds"""
 
     @pytest.mark.parametrize(
+        ("degrees", "minutes", "seconds"),
+        [
+            (
+                -10,
+                -10,
+                -20.123,
+            ),
+            (
+                -10,
+                -10,
+                20.345,
+            ),
+            (
+                10,
+                -10,
+                -20.678,
+            ),
+        ],
+    )
+    def test_find_unsupported_dms(
+        self,
+        degrees: int,
+        minutes: int,
+        seconds: float,
+    ):
+        """Test unsupported sign errors."""
+        with pytest.raises(Error, match="mixed signs .*"):
+            dms_to_degrees(degrees=degrees, minutes=minutes, seconds=seconds)
+
+    @pytest.mark.parametrize(
         ("degrees", "minutes", "seconds", "expected", "absolute_tolerance"),
         [
             (0, 0, 0, 0.0, 1e-15),
+            (0, -10.0, 0, -0.16666666666666666, 1e-15),
+            (0, 0.0, -10, -0.002777777777777778, 1e-15),
             (12, 0, 0, 12.0, 1e-15),
             (18, 0, 0, 18.0, 1e-15),
             (23, 59, 0, 23.983333333333334, 1e-11),

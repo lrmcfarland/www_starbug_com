@@ -1,11 +1,19 @@
 """Location module for astronomical calculations."""
 
 import datetime
+import logging
+import os
 
 import numpy as np
 
 from navicomp import ValueWithUnits, time
-from navicomp.transforms import find_radians
+from navicomp.transforms import find_radians, find_hours
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%dT%H:%M:%S%z",
+)
 
 
 class Error(Exception):
@@ -38,15 +46,16 @@ class Meeus:
         """
         α_rad = find_radians(α, "Right ascension")
         δ_rad = find_radians(δ, "Declination")
-        ε_rad = find_radians(time.Meeus.obliquity_mean(a_datetime), "obliquity")
+        ε_true = time.Meeus.obliquity_true(a_datetime)
+        ε_true_rad = find_radians(ε_true["obliquity true"], "Eq2Ec")
 
         λ_rad = np.arctan2(
-            np.sin(α_rad) * np.cos(ε_rad) + np.tan(δ_rad) * np.sin(ε_rad),
+            np.sin(α_rad) * np.cos(ε_true_rad) + np.tan(δ_rad) * np.sin(ε_true_rad),
             np.cos(α_rad),
         )
         β_rad = np.arcsin(
-            np.sin(δ_rad) * np.cos(ε_rad)
-            - np.cos(δ_rad) * np.sin(ε_rad) * np.sin(α_rad)
+            np.sin(δ_rad) * np.cos(ε_true_rad)
+            - np.cos(δ_rad) * np.sin(ε_true_rad) * np.sin(α_rad)
         )
 
         return {
@@ -82,16 +91,16 @@ class Meeus:
         λ_rad = find_radians(λ, "Ecliptic longitude")
         β_rad = find_radians(β, "Ecliptic latitude")
 
-        ε = time.Meeus.obliquity_mean(a_datetime)["value"]
-        ε_rad = np.radians(ε)
+        ε_true = time.Meeus.obliquity_true(a_datetime)
+        ε_true_rad = find_radians(ε_true["obliquity true"], "Ec2Eq")
 
         α_rad = np.arctan2(
-            np.sin(λ_rad) * np.cos(ε_rad) - np.tan(β_rad) * np.sin(ε_rad),
+            np.sin(λ_rad) * np.cos(ε_true_rad) - np.tan(β_rad) * np.sin(ε_true_rad),
             np.cos(λ_rad),
         )
         δ_rad = np.arcsin(
-            np.sin(β_rad) * np.cos(ε_rad)
-            + np.cos(β_rad) * np.sin(ε_rad) * np.sin(λ_rad)
+            np.sin(β_rad) * np.cos(ε_true_rad)
+            + np.cos(β_rad) * np.sin(ε_true_rad) * np.sin(λ_rad)
         )
 
         return {
@@ -128,15 +137,14 @@ class Meeus:
                 measured westward from south and altitude h positive
                 above the horizon, negative below.
         """
-        α_rad = find_radians(α, "Right ascension")
+        α_hrs = find_hours(α, "Right ascension")
         δ_rad = find_radians(δ, "Declination")
         φ_rad = find_radians(φ, "Latitude")
-        L_rad = find_radians(L, "Longitude")
-        θ_rad = find_radians(time.Meeus.GMST(a_datetime=a_datetime), "GMST")
+        L_hrs = find_hours(L, "Longitude")
+        θ_hrs = find_hours(time.Meeus.GAST(a_datetime=a_datetime), "Eq2Hz")
 
-        print(f"**** θ_rad {θ_rad} degrees {np.degrees(θ_rad)}")
-
-        H_rad = θ_rad - L_rad - α_rad
+        H = θ_hrs - L_hrs - α_hrs
+        H_rad = np.radians(15 * H)
 
         A_rad = np.arctan2(
             np.sin(H_rad), np.cos(H_rad) * np.sin(φ_rad) - np.tan(δ_rad) * np.cos(φ_rad)
@@ -145,6 +153,10 @@ class Meeus:
         h_rad = np.arcsin(
             np.sin(φ_rad) * np.sin(δ_rad)
             + np.cos(φ_rad) * np.cos(δ_rad) * np.cos(H_rad)
+        )
+
+        logging.debug(
+            f"Meeus Eq2Hz azimuth {np.degrees(A_rad)} altitude {np.degrees(h_rad)}"
         )
 
         return {

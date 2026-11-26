@@ -2,7 +2,6 @@
 
 import json
 import logging
-import math
 import os
 import re
 from datetime import datetime
@@ -11,7 +10,7 @@ from zoneinfo import ZoneInfo, available_timezones
 
 import numpy as np
 
-from navicomp import Space, ValueWithUnits
+from navicomp import ValueWithUnits
 from navicomp.transforms import (
     dms_to_degrees,
     degrees_to_dms,
@@ -19,6 +18,7 @@ from navicomp.transforms import (
     find_days,
     find_hours,
     find_degrees,
+    find_radians,
 )
 
 logging.basicConfig(
@@ -104,7 +104,7 @@ class Transforms:
             ValueWithUnits: A dictionary containing the Julian day.
         """
         utc_time = a_datetime.astimezone(ZoneInfo("UTC"))
-        logging.debug(f"utc time {utc_time}")
+        logging.debug(f"UTC time {utc_time.isoformat()}")
 
         if utc_time.month > 2:
             year = utc_time.year
@@ -142,7 +142,56 @@ class Transforms:
             + (utc_time.second / 86400.0)
         )
 
-        return {"value": julian_day, "units": "days"}
+        logging.debug(f"Julian Day {julian_day}")
+        return ValueWithUnits(value=julian_day, units="days")
+
+
+class IAU(Transforms):
+    """IAU implementations."""
+
+    @classmethod
+    def obliquity_mean(cls, a_datetime: datetime) -> ValueWithUnits:
+        """Obliquity mean using IAU 2006 algorithm.
+
+        From google search.
+
+        Args:
+            a_datetime (datetime): datetime of observation.
+
+        Returns:
+            obliquity mean (ValueWithUnits): obliquity in degrees
+        """
+        jd = find_days(cls.Julian_day(a_datetime), "IAU obliquity mean")
+        t = (jd - cls.JD2k) / 36525.0
+        ε = (
+            84381.406
+            - 46.836769 * t
+            - 0.0001831 * t**2
+            + 0.0020034 * t**3
+            - 5.76e-7 * t**4
+            - 4.34e-8 * t**5
+        ) / 3600.0
+
+        logging.debug(f"IAU obliquity mean {degrees_to_dms(ε)} dms")
+        return ValueWithUnits(value=ε, unit="degrees")
+
+    @classmethod
+    def obliquity_nutation(cls, a_datetime: datetime) -> ValueWithUnits:
+        """Obliquity nutation using IAU 2006 algorithm.
+
+        From google search.
+        """
+        jd = find_days(cls.Julian_day(a_datetime), "IAU obliquity nutation")
+        t = (jd - cls.JD2k) / 36525.0
+        Ω = 125.04452 - 1934.136261 * t  # longitude of moon's ascending node
+        L = 280.4665 + 36000.7698 * t  # mean longitude of sun
+
+        Δε = dms_to_degrees(0, 0, 9.2) * np.cos(Ω) + dms_to_degrees(
+            0, 0, 0.57
+        ) * np.cos(2 * L)
+
+        logging.debug(f"IAU obliquity nutation {degrees_to_dms(Δε)} dms")
+        return ValueWithUnits(value=Δε, units="degrees")
 
 
 class Meeus(Transforms):
@@ -152,21 +201,6 @@ class Meeus(Transforms):
 
     https://www.willbell.com/math/mc1.htm
     """
-
-    @classmethod
-    def nutations_simple(cls, a_datetime: datetime):
-        """Nutations of longitude and obliquity simplified.
-
-        Meeus, 2nd, p. 144
-
-        Args:
-            a_datetime (datetime): The input datetime in UTC.
-
-        Returns:
-            ValueWithUnits: A dictionary containing the nutations
-            of longitude and obliquity.
-        """
-        pass
 
     @classmethod
     def GMST(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -180,7 +214,7 @@ class Meeus(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        jd = find_days(cls.Julian_day(a_datetime))
+        jd = find_days(cls.Julian_day(a_datetime), "Meeus GMST")
         t = (jd - cls.JD2k) / 36525.0  # eq. 12.1
         gmst = (
             280.46061837
@@ -189,7 +223,35 @@ class Meeus(Transforms):
             - t**3 / 38710000
         )  # eq. 12.4
         gmst %= 360.0
-        return {"value": gmst / 15.0, "units": "hours"}  # Convert degrees to hours
+        gmst /= 15.0
+
+        logging.debug(f"Meeus GMST {gmst} hours")
+        return ValueWithUnits(value=gmst, units="hours")
+
+    @classmethod
+    def GAST(cls, a_datetime: datetime) -> ValueWithUnits:
+        """Calculates Greenwich Apparent Sidereal Time (GMST) in hours from a datetime.
+
+        Meeus, 2nd, p. 88, ex. 12.a
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+
+        Returns:
+            ValueWithUnits: A dictionary containing the GMST value in hours.
+        """
+        gmst = find_hours(cls.GMST(a_datetime=a_datetime), "Meeus GAST")
+        ε_true = cls.obliquity_true(a_datetime=a_datetime)
+        ε_true_rad = find_radians(ε_true["obliquity true"], "Meeus GAST")
+        Δψ = find_hours(
+            cls.nutations_simple(a_datetime=a_datetime)["nutation longitude"],
+            "Meeus GAST",
+        )
+
+        nut_RA = gmst + Δψ * np.cos(ε_true_rad)
+
+        logging.debug(f"Meeus GAST {hours_to_hms(nut_RA)} hms")
+        return ValueWithUnits(value=nut_RA, units="hours")
 
     @staticmethod
     def Julian_date(a_Julian_day: float) -> datetime:
@@ -252,13 +314,91 @@ class Meeus(Transforms):
             dms_to_degrees(0, 0, 0.001813),
         ]
 
-        JDE = find_days(cls.Julian_day(a_datetime))
+        JDE = find_days(cls.Julian_day(a_datetime), "Meeus obliquity mean")
         T = (JDE - cls.JD2k) / 36525.0
         ε = 0
         for i in range(len(obe)):
-            ε += obe[i] * math.pow(T, i)
+            ε += obe[i] * T**i
 
-        return {"value": ε, "units": "degrees"}
+        logging.debug(f"Meeus obliquity mean {degrees_to_dms(ε)} dms")
+        return ValueWithUnits(value=ε, units="degrees")
+
+    @classmethod
+    def obliquity_true(cls, a_datetime: datetime) -> dict[str, ValueWithUnits]:
+        """Calculates the mean obliquity of the ecliptic given the datetime
+
+        from Meeus TBD
+
+        calling a fixed class explicitly, so if the method is inherited
+        or invoked through a subclass, the result follows that class’s
+        method resolution.
+
+        Args:
+            a_datetime (coords.datetime): The time of the observation.
+
+        Returns:
+            ValueWithUnits: obliquity in degrees
+        """
+        ε = find_degrees(
+            cls.obliquity_mean(a_datetime=a_datetime), "Meeus obliquity true"
+        )
+        nuts = cls.nutations_simple(a_datetime=a_datetime)
+        Δε = find_degrees(
+            nuts["nutation obliquity"],
+            "Meeus obliquity true",
+        )
+        ε_true = ε + Δε
+
+        Δψ = find_degrees(nuts["nutation longitude"], "Meeus obliquity true")
+
+        logging.debug(f"Meeus true obliquity {degrees_to_dms(ε_true)} dms")
+        return {
+            "nutation longitude": ValueWithUnits(value=Δψ, units="degrees"),
+            "nutation obliquity": ValueWithUnits(value=Δε, units="degrees"),
+            "obliquity mean": ValueWithUnits(value=ε, units="degrees"),
+            "obliquity true": ValueWithUnits(value=ε_true, units="degrees"),
+        }
+
+    @classmethod
+    def nutations_simple(cls, a_datetime: datetime) -> dict[str, ValueWithUnits]:
+        """Nutations of longitude and obliquity simplified.
+
+        Meeus, 2nd, p. 144
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+
+        Returns:
+            ValueWithUnits: A dictionary containing the nutations
+            of longitude and obliquity.
+        """
+        JDE = find_days(cls.Julian_day(a_datetime), "Meeus nutations simple")
+        T = (JDE - cls.JD2k) / 36525
+        Ω = 125.04452 - 1934.136261 * T + 0.0020708 * T**2 + T**3 / 450000
+        Ωrad = np.radians(Ω)
+
+        Lsun_rad = np.radians(280.4665 + 36000.7698 * T)
+        Lmoon_rad = np.radians(218.3165 + 481267.8813 * T)
+
+        Δψ = (
+            dms_to_degrees(0, 0, -17.2) * np.sin(Ωrad)
+            - dms_to_degrees(0, 0, 1.32) * np.sin(2 * Lsun_rad)
+            - dms_to_degrees(0, 0, 0.23) * np.sin(2 * Lmoon_rad)
+            + dms_to_degrees(0, 0, 0.21) * np.sin(2 * Ωrad)
+        )
+        Δε = (
+            dms_to_degrees(0, 0, 9.2) * np.cos(Ωrad)
+            + dms_to_degrees(0, 0, 0.57) * np.cos(2 * Lsun_rad)
+            + dms_to_degrees(0, 0, 0.1) * np.cos(2 * Lmoon_rad)
+            - dms_to_degrees(0, 0, 0.09) * np.cos(2 * Ωrad)
+        )
+
+        logging.debug(f"Meeus nutation longitude {degrees_to_dms(Δψ)} dms")
+        logging.debug(f"Meeus nutation obliquity {degrees_to_dms(Δε)} dms")
+        return {
+            "nutation longitude": ValueWithUnits(value=Δψ, units="degrees"),
+            "nutation obliquity": ValueWithUnits(value=Δε, units="degrees"),
+        }
 
 
 class USN(Transforms):
@@ -277,13 +417,15 @@ class USN(Transforms):
         Returns:
             float: The Julian date of the previous midnight.
         """
-        JDtt = find_days(cls.Julian_day(a_datetime))
+        JDtt = find_days(cls.Julian_day(a_datetime), "USN JDo")
         jd_floor = floor(JDtt)
         if JDtt - jd_floor >= 0.5:
             jdo = jd_floor + 0.5
         else:
             jdo = jd_floor - 0.5
-        return {"value": jdo, "units": "days"}
+
+        logging.debug(f"USN JDo {jdo} days")
+        return ValueWithUnits(value=jdo, units="days")
 
     @classmethod
     def GMST(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -295,7 +437,7 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        JDtt = find_days(cls.Julian_day(a_datetime))
+        JDtt = find_days(cls.Julian_day(a_datetime), "USN GMST")
 
         # Julian date of the previous midnight
         jdo = find_days(cls.JDo(a_datetime))
@@ -312,7 +454,9 @@ class USN(Transforms):
             + 0.0000258 * t**2
         )
         gmst = gmst % 24.0
-        return {"value": gmst, "units": "hours"}
+
+        logging.debug(f"USN GMST {hours_to_hms(gmst)} hms")
+        return ValueWithUnits(value=gmst, units="hours")
 
     @classmethod
     def GMST_simplified(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -326,10 +470,12 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
-        JDtt = find_days(cls.Julian_day(a_datetime))
+        JDtt = find_days(cls.Julian_day(a_datetime), "USN GMST simplified")
         gmst = 18.697375 + 24.065709824279 * (JDtt - cls.JD2k)
         gmst = gmst % 24.0
-        return {"value": gmst, "units": "hours"}
+
+        logging.debug(f"USN GMST simplified {hours_to_hms(gmst)} hms")
+        return ValueWithUnits(value=gmst, units="hours")
 
     @classmethod
     def obliquity_mean(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -343,10 +489,12 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: the mean obliquity of the ecliptic in degrees.
         """
-        JDtt = find_days(cls.Julian_day(a_datetime))
+        JDtt = find_days(cls.Julian_day(a_datetime), "USN obliquity mean")
         Dtt = JDtt - cls.JD2k
         obliquity = 23.4393 - 0.0000004 * Dtt
-        return {"value": obliquity, "units": "degrees"}
+
+        logging.debug(f"USN obliquity mean {degrees_to_dms(obliquity)} dms")
+        return ValueWithUnits(value=obliquity, units="degrees")
 
     @classmethod
     def GAST(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -360,10 +508,10 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the GAST value in hours.
         """
-        JDtt = find_days(cls.Julian_day(a_datetime))
+        JDtt = find_days(cls.Julian_day(a_datetime), "USN GAST")
+        gmst = find_hours(cls.GMST(a_datetime), "USN GAST")
+        ε = find_degrees(cls.obliquity_mean(a_datetime), "USN GAST")
         Dtt = JDtt - cls.JD2k
-        gmst = find_hours(cls.GMST(a_datetime))
-        ε = find_degrees(cls.obliquity_mean(a_datetime))
         ε_rad = np.radians(ε)
         Ω_rad = np.radians(125.04 - 0.052954 * Dtt)
         L_rad = np.radians(280.47 + 0.98565 * Dtt)
@@ -371,7 +519,9 @@ class USN(Transforms):
         Δψ = -0.000319 * np.sin(Ω_rad) - 0.000024 * np.sin(2 * L_rad)
         gast = gmst + (Δψ * np.cos(ε_rad)) / 15.0
         gast %= 24.0
-        return {"value": gast, "units": "hours"}
+
+        logging.debug(f"USN GAST {hours_to_hms(gast)} hms")
+        return ValueWithUnits(value=gast, units="hours")
 
     @classmethod
     def LMST(cls, a_datetime: datetime, a_longitude: ValueWithUnits) -> ValueWithUnits:
@@ -387,8 +537,8 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the LMST value in hours.
         """
-        longitude = find_degrees(a_longitude)
-        gmst = find_hours(cls.GMST(a_datetime))
+        longitude = find_degrees(a_longitude, "USN LMST")
+        gmst = find_hours(cls.GMST(a_datetime), "USN LMST")
         lmst = (gmst + longitude / 15.0) % 24.0
 
         logging.debug(f"USN LMST {hours_to_hms(lmst)} hms")
@@ -408,8 +558,8 @@ class USN(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the LAST value in hours.
         """
-        longitude = find_degrees(a_longitude)
-        gast = find_hours(cls.GAST(a_datetime))
+        longitude = find_degrees(a_longitude, "USN LAST")
+        gast = find_hours(cls.GAST(a_datetime), "USN LAST")
         last = (gast + longitude / 15.0) % 24.0
 
         logging.debug(f"USN LAST {hours_to_hms(last)} hms")
@@ -437,13 +587,14 @@ class Wikipedia(Transforms):
             dms_to_degrees(0, 0, 0.001813),
         ]
 
-        JDE = find_days(cls.Julian_day(a_datetime))
+        JDE = find_days(cls.Julian_day(a_datetime), "Wiki obliquity mean")
         T = (JDE - cls.JD2k) / 36525.0
         ε = 0
         for i in range(len(obe)):
-            ε += obe[i] * math.pow(T, i)
+            ε += obe[i] * T**i
 
-        return {"value": ε, "units": "degrees"}
+        logging.debug(f"Wikipedia obliquity mean {degrees_to_dms(ε)} dms")
+        return ValueWithUnits(value=ε, units="degrees")
 
     @classmethod
     def ERA(cls, a_datetime: datetime) -> ValueWithUnits:
@@ -457,7 +608,10 @@ class Wikipedia(Transforms):
         Returns:
             ValueWithUnits: A dictionary containing the ERA value in degrees.
         """
-        JDE = find_days(cls.Julian_day(a_datetime))
+        JDE = find_days(cls.Julian_day(a_datetime), "Wiki ERA")
         ut1 = JDE - cls.JD2k
         era_radians = 2 * np.pi * (0.7790572732640 + 1.00273781191135448 * ut1)
-        return {"value": np.degrees(era_radians) % 360.0, "units": "degrees"}
+        era_degrees = np.degrees(era_radians) % 360
+
+        logging.debug(f"Wikipedia obliquity mean {degrees_to_dms(era_degrees)} dms")
+        return ValueWithUnits(value=era_degrees, units="degrees")

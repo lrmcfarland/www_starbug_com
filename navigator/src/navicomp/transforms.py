@@ -39,8 +39,20 @@ def dms_to_degrees(degrees: int, minutes: int, seconds: float) -> float:
     Returns:
         float: The equivalent decimal degrees.
     """
-    sign = 1 if degrees >= 0 else -1
-    return sign * (abs(degrees) + minutes / 60.0 + seconds / 3600.0)
+    if degrees >= 0 and minutes >= 0 and seconds >= 0:
+        sign = 1
+    elif degrees < 0 and minutes >= 0 and seconds >= 0:
+        sign = -1
+    elif degrees == 0 and minutes < 0 and seconds >= 0:
+        sign = -1
+    elif degrees == 0 and minutes == 0 and seconds < 0:
+        sign = -1
+    elif degrees == 0 and minutes == 0 and seconds == 0:
+        sign = 1
+    else:
+        raise Error(f"mixed signs {degrees} {minutes} {seconds}")
+
+    return sign * (abs(degrees) + abs(minutes) / 60.0 + abs(seconds) / 3600.0)
 
 
 def hms_to_hours(hours: int, minutes: int, seconds: float) -> float:
@@ -55,7 +67,7 @@ def hms_to_hours(hours: int, minutes: int, seconds: float) -> float:
 
 
 def hours_to_hms(hours: float) -> tuple[int, int, float]:
-    """Convert degress into hours into hours, minutes, and seconds.
+    """Convert degrees into hours into hours, minutes, and seconds.
 
     Args:
         hours (float): degrees.
