@@ -61,6 +61,8 @@ def timezones() -> str:
 class Transforms:
     """Time transformations for astronomical calculations.
 
+    Uses datetime which does not support negative years.
+
     Astronomical Algorithms, 2nd Edition, Jean Meeus, 2009.
     https://www.willbell.com/math/mc1.htm
 
@@ -72,9 +74,6 @@ class Transforms:
     """
 
     JD2k = 2451545.0  # 2000-01-01 12:00:00 UTC
-    JULIAN_EPOCH_BEGIN_NBCE = datetime(
-        4713, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")
-    )  # TODO not BCE see https://aa.usno.navy.mil/data/JulianDate
     JULIAN_EPOCH_END = datetime(1582, 10, 4, tzinfo=ZoneInfo("UTC"))
     GREGORIAN_EPOCH = datetime(1582, 10, 15, tzinfo=ZoneInfo("UTC"))
     MJD_EPOCH = datetime(1858, 11, 17, tzinfo=ZoneInfo("UTC"))
@@ -346,7 +345,7 @@ class USN(Transforms):
         # equation of the equinoxes
         Δψ = -0.000319 * np.sin(Ω) - 0.000024 * np.sin(2 * L)
         gast = gmst + (Δψ * np.cos(ε)) / 15.0
-        gast = gast % 24.0
+        gast %= 24.0
         return {"value": gast, "units": "hours"}
 
     @classmethod
