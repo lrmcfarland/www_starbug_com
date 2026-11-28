@@ -3,6 +3,7 @@
 import json
 import logging
 import math
+import os
 import re
 from datetime import datetime
 from math import floor
@@ -14,7 +15,7 @@ from navicomp import Space, ValueWithUnits
 from navicomp.transforms import dms_to_degrees
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%dT%H:%M:%S%z",
 )
@@ -96,6 +97,7 @@ class Transforms:
             ValueWithUnits: A dictionary containing the Julian day.
         """
         utc_time = a_datetime.astimezone(ZoneInfo("UTC"))
+        logging.debug(f"utc time {utc_time}")
 
         if utc_time.month > 2:
             year = utc_time.year

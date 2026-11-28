@@ -168,6 +168,12 @@ In the `navigator` directory
 poetry run pytest -s -v
 ```
 
+with log level
+
+```
+poetry run pytest -s -v --log-cli-level=INFO
+```
+
 #### Single file
 
 ```
