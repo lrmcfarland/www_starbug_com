@@ -39,19 +39,17 @@ class TestLocationMeeus:
         "α, δ, a_datetime, expected, absolute_tolerance",
         [
             (
-                ValueWithUnits(value=hms_to_hours(23, 9, 16.641), units="hours"),
-                ValueWithUnits(value=dms_to_degrees(-6, 43, 11.61), units="degrees"),
+                ValueWithUnits(value=hms_to_hours(7, 45, 18.946), units="hours"),
+                ValueWithUnits(value=dms_to_degrees(28, 1, 34.26), units="degrees"),
                 datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
                 {
-                    "ecliptic_longitude": ValueWithUnits(
-                        value=-14.277551718695866, units="degrees"
+                    "ecliptic longitude": ValueWithUnits(
+                        value=113.21563, units="degrees"
                     ),
-                    "ecliptic_latitude": ValueWithUnits(
-                        value=-1.1816511351196948, units="degrees"
-                    ),
+                    "ecliptic latitude": ValueWithUnits(value=6.68417, units="degrees"),
                 },
-                1e-5,
-            ),  # Meeus: 2nd p. 95, 13.b TODO not correct example
+                1e-2,
+            ),  # Meeus: 2nd p. 95, 13.a, guessing at the date.
         ],
     )
     def test_eq2ec(
@@ -65,23 +63,23 @@ class TestLocationMeeus:
         """Test equatorial to ecliptic coordinates."""
         result = Meeus.Eq2Ec(α, δ, a_datetime)
 
-        assert "ecliptic_longitude" in result
-        assert "ecliptic_latitude" in result
+        assert "ecliptic longitude" in result
+        assert "ecliptic latitude" in result
 
         assert (
-            result["ecliptic_longitude"]["units"]
-            == expected["ecliptic_longitude"]["units"]
+            result["ecliptic longitude"]["units"]
+            == expected["ecliptic longitude"]["units"]
         )
-        assert result["ecliptic_longitude"]["value"] == pytest.approx(
-            expected["ecliptic_longitude"]["value"], abs=absolute_tolerance
+        assert result["ecliptic longitude"]["value"] == pytest.approx(
+            expected["ecliptic longitude"]["value"], abs=absolute_tolerance
         )
 
         assert (
-            result["ecliptic_latitude"]["units"]
-            == expected["ecliptic_latitude"]["units"]
+            result["ecliptic latitude"]["units"]
+            == expected["ecliptic latitude"]["units"]
         )
-        assert result["ecliptic_latitude"]["value"] == pytest.approx(
-            expected["ecliptic_latitude"]["value"], abs=absolute_tolerance
+        assert result["ecliptic latitude"]["value"] == pytest.approx(
+            expected["ecliptic latitude"]["value"], abs=absolute_tolerance
         )
 
     # ----------------------------------------------------
@@ -92,19 +90,19 @@ class TestLocationMeeus:
         "λ, β, a_datetime, expected, absolute_tolerance",
         [
             (
-                ValueWithUnits(value=10, units="hours"),
-                ValueWithUnits(value=20, units="degrees"),
-                datetime.datetime(2024, 1, 2, tzinfo=ZoneInfo("UTC")),
+                ValueWithUnits(value=113.21563, units="degrees"),
+                ValueWithUnits(value=6.68417, units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
                 {
-                    "right_ascension": ValueWithUnits(
-                        value=10.671488060680312, units="hours"
+                    "right ascension": ValueWithUnits(
+                        value=hms_to_hours(7, 45, 18.946), units="hours"
                     ),
                     "declination": ValueWithUnits(
-                        value=30.045461016752157, units="degrees"
+                        value=dms_to_degrees(28, 1, 34.26), units="degrees"
                     ),
                 },
-                1e-6,
-            ),  # TODO made up to work, needs real data
+                1e-2,
+            ),  # Meeus: 2nd p. 95, 13.a, guessing at the date in reverse.
         ],
     )
     def test_ec2eq(
@@ -118,14 +116,14 @@ class TestLocationMeeus:
         """Test ecliptic coordinates to equatorial coordinates."""
         result = Meeus.Ec2Eq(λ, β, a_datetime)
 
-        assert "right_ascension" in result
+        assert "right ascension" in result
         assert "declination" in result
 
         assert (
-            result["right_ascension"]["units"] == expected["right_ascension"]["units"]
+            result["right ascension"]["units"] == expected["right ascension"]["units"]
         )
-        assert result["right_ascension"]["value"] == pytest.approx(
-            expected["right_ascension"]["value"], abs=absolute_tolerance
+        assert result["right ascension"]["value"] == pytest.approx(
+            expected["right ascension"]["value"], abs=absolute_tolerance
         )
 
         assert result["declination"]["units"] == expected["declination"]["units"]
@@ -151,7 +149,7 @@ class TestLocationMeeus:
                     "altitude": ValueWithUnits(value=15.1249, units="degrees"),
                 },
                 1e-3,
-            ),  # Meeus ex. 13.b with simplified obliquity
+            ),  # Meeus ex. 13.b with simplified obliquity.
         ],
     )
     def test_eq2hz(
@@ -188,21 +186,21 @@ class TestLocationMeeus:
         "A, h, φ, L, a_datetime, expected, absolute_tolerance",
         [
             (
-                ValueWithUnits(value=10, units="hours"),
-                ValueWithUnits(value=20, units="degrees"),
-                ValueWithUnits(value=20, units="degrees"),
-                ValueWithUnits(value=20, units="degrees"),
-                datetime.datetime(1987, 4, 10, 19, 21),
+                ValueWithUnits(value=68.0337, units="degrees"),
+                ValueWithUnits(value=15.1249, units="degrees"),
+                ValueWithUnits(value=dms_to_degrees(38, 55, 17), units="degrees"),
+                ValueWithUnits(value=dms_to_degrees(77, 3, 56), units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
                 {
-                    "right_ascension": ValueWithUnits(
-                        value=10.67140651926336, units="hours"
+                    "right ascension": ValueWithUnits(
+                        value=hms_to_hours(23, 9, 16.641), units="hours"
                     ),
                     "declination": ValueWithUnits(
-                        value=30.044694337810117, units="degrees"
+                        value=dms_to_degrees(-6, 43, 11.61), units="degrees"
                     ),
                 },
-                1e-6,
-            ),  # TODO real data
+                1e-4,
+            ),  # Meeus ex. 13.b with simplified obliquity in reverse.
         ],
     )
     def test_hz2eq(
@@ -218,17 +216,17 @@ class TestLocationMeeus:
         """Test ecliptic coordinates to equatorial coordinates."""
         result = Meeus.Hz2Eq(A, h, φ, L, a_datetime)
 
-        assert "right_ascension" in result
+        assert "right ascension" in result
         assert "declination" in result
 
         assert (
-            result["right_ascension"]["units"] == expected["right_ascension"]["units"]
+            result["right ascension"]["units"] == expected["right ascension"]["units"]
         )
-        # assert result["right_ascension"]["value"] == pytest.approx(
-        #     expected["right_ascension"]["value"], abs=absolute_tolerance
-        # )
+        assert result["right ascension"]["value"] == pytest.approx(
+            expected["right ascension"]["value"], abs=absolute_tolerance
+        )
 
         assert result["declination"]["units"] == expected["declination"]["units"]
-        # assert result["declination"]["value"] == pytest.approx(
-        #     expected["declination"]["value"], abs=absolute_tolerance
-        # )
+        assert result["declination"]["value"] == pytest.approx(
+            expected["declination"]["value"], abs=absolute_tolerance
+        )

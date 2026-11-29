@@ -7,7 +7,7 @@ import os
 import numpy as np
 
 from navicomp import ValueWithUnits, time
-from navicomp.transforms import find_radians, find_hours
+from navicomp.transforms import find_radians, find_hours, hours_to_hms, degrees_to_dms
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -39,6 +39,7 @@ class Meeus:
         Args:
             α (ValueWithUnits): Right ascension.
             δ (ValueWithUnits): Declination.
+            a_datetime (datetime): datetime of observation.
 
         Returns:
             A dictionary containing the ecliptic longitude and latitude in
@@ -58,11 +59,15 @@ class Meeus:
             - np.cos(δ_rad) * np.sin(ε_true_rad) * np.sin(α_rad)
         )
 
+        logging.debug(
+            f"Meeus Eq2Ec longitude {np.degrees(λ_rad)} latitude {np.degrees(β_rad)}"
+        )
+
         return {
-            "ecliptic_longitude": ValueWithUnits(
+            "ecliptic longitude": ValueWithUnits(
                 value=np.degrees(λ_rad), units="degrees"
             ),
-            "ecliptic_latitude": ValueWithUnits(
+            "ecliptic latitude": ValueWithUnits(
                 value=np.degrees(β_rad), units="degrees"
             ),
         }
@@ -75,7 +80,7 @@ class Meeus:
     ) -> dict[str, ValueWithUnits]:
         """Convert ecliptic to equatorial coordinates.
 
-        Meeus, 2009, Astronomical Algorithms, 2nd Edition, Chapter 13, page 93,
+        Meeus, 2nd, p. 93,
 
         13.3 13.4 Conversion of Ecliptic Coordinates to Equatorial Coordinates.
 
@@ -103,8 +108,11 @@ class Meeus:
             + np.cos(β_rad) * np.sin(ε_true_rad) * np.sin(λ_rad)
         )
 
+        logging.debug(f"Meeus Ec2Eq RA {np.degrees(α_rad) / 15.0} hours.")
+        logging.debug(f"Meeus Ec2Eq declination {np.degrees(δ_rad)} degrees.")
+
         return {
-            "right_ascension": ValueWithUnits(
+            "right ascension": ValueWithUnits(
                 value=np.degrees(α_rad) / 15.0, units="hours"
             ),
             "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
@@ -118,7 +126,7 @@ class Meeus:
         L: ValueWithUnits,
         a_datetime: datetime,
     ) -> dict[str, ValueWithUnits]:
-        """Convert horizontal to equatorial coordinates
+        """Convert horizontal to equatorial coordinates.
 
         Meeus, 2009, 13.6 and 13.6
 
@@ -129,8 +137,9 @@ class Meeus:
                 negative south of the equator.
             L (ValueWithUnits): observer's longitude positive west,
                 negative east of Greenwich.
+            a_datetime (datetime): datetime of observation.
 
-        TODO: GAST, azimuth north and IAU longitude positive east options
+        TODO: azimuth north and IAU longitude positive east options
 
         Returns:
             A dictionary of ValueWithUnits containing the azimuth A
@@ -155,9 +164,8 @@ class Meeus:
             + np.cos(φ_rad) * np.cos(δ_rad) * np.cos(H_rad)
         )
 
-        logging.debug(
-            f"Meeus Eq2Hz azimuth {np.degrees(A_rad)} altitude {np.degrees(h_rad)}"
-        )
+        logging.debug(f"Meeus Eq2Hz azimuth {degrees_to_dms(np.degrees(A_rad))}")
+        logging.debug(f"Meeus Eq2Hz altitude {degrees_to_dms(np.degrees(h_rad))}")
 
         return {
             "azimuth": ValueWithUnits(value=np.degrees(A_rad), units="degrees"),
@@ -183,22 +191,23 @@ class Meeus:
                 negative south of the equator.
             L (ValueWithUnits): observer's longitude positive west,
                 negative east of Greenwich.
+            a_datetime (datetime): datetime of observation.
 
-        TODO: GAST, azimuth north and IAU longitude positive east options
+        TODO: azimuth north and IAU longitude positive east options
 
         Returns:
-            A dictionary of ValueWithUnits containing the Right Ascension
+            A dictionary of ValueWithUnits containing the right ascension
             and declination of the observed object.
         """
 
         A_rad = find_radians(A, "Azimuth")
         h_rad = find_radians(h, "Altitude")
         φ_rad = find_radians(φ, "Latitude")
-        L_rad = find_radians(L, "Longitude")
-        θ_rad = find_radians(time.Meeus.GMST(a_datetime=a_datetime), "GMST")
+        L_hrs = find_hours(L, "Longitude")
+        θ_hrs = find_hours(time.Meeus.GAST(a_datetime=a_datetime), "Eq2Hz")
 
         H_rad = np.arctan2(
-            np.sin(A_rad), np.cos(A_rad) * np.sin(h_rad) + np.tan(h_rad) * np.cos(φ_rad)
+            np.sin(A_rad), np.cos(A_rad) * np.sin(φ_rad) + np.tan(h_rad) * np.cos(φ_rad)
         )
 
         δ_rad = np.arcsin(
@@ -206,11 +215,12 @@ class Meeus:
             - np.cos(φ_rad) * np.cos(h_rad) * np.cos(A_rad)
         )
 
-        α_rad = H_rad - θ_rad + L_rad
+        α_hrs = (θ_hrs - L_hrs - np.degrees(H_rad) / 15.0) % 24.0
+
+        logging.debug(f"Meeus Hz2Eq RA {hours_to_hms(α_hrs)}")
+        logging.debug(f"Meeus Hz2Eq declination {degrees_to_dms(h_rad)}")
 
         return {
-            "right_ascension": ValueWithUnits(
-                value=np.degrees(α_rad) / 15.0, units="hours"
-            ),
+            "right ascension": ValueWithUnits(value=α_hrs, units="hours"),
             "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
         }

@@ -282,6 +282,7 @@ class TestFindStuff:
         [
             ValueWithUnits(value=0, units="hours"),
             ValueWithUnits(value=0, units="degrees"),
+            ValueWithUnits(value=0, units="radians"),
         ],
     )
     def test_find_unsupported_days(

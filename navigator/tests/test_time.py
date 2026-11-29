@@ -1,9 +1,4 @@
-"""Tests for navicomp.time module.
-
-Sources
-    https://www.neoprogrammics.com/obliquity_of_the_ecliptic/Obliquity_Of_The_Ecliptic_Calculator.php
-
-"""
+"""Tests for navicomp.time module."""
 
 import json
 from datetime import datetime, timedelta
@@ -143,7 +138,7 @@ class TestIAU:
                 datetime(2026, 11, 28, 10, 9, 45, tzinfo=ZoneInfo("UTC")),
                 dms_to_degrees(23, 26, 8.853),
                 1e-4,
-            ),  # neoprogrammics
+            ),
         ],
     )
     def test_obliquity_mean(
@@ -176,7 +171,7 @@ class TestIAU:
                 datetime(2026, 11, 28, 10, 9, 45, tzinfo=ZoneInfo("UTC")),
                 dms_to_degrees(0, 0, 7.034),
                 1e-3,
-            ),  # neoprogrammics
+            ),
         ],
     )
     def test_obliquity_nutation(
@@ -387,12 +382,12 @@ class TestMeeus:
                 datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
                 dms_to_degrees(23, 26, 15.678),
                 1e-5,
-            ),  # neoprogrammics
+            ),
             (
                 datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
                 dms_to_degrees(23, 26, 16.08),
                 1e-4,
-            ),  # neoprogrammics
+            ),
         ],
     )
     def test_obliquity_true(

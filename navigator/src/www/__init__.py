@@ -3,6 +3,14 @@ import datetime
 from flask import Flask, jsonify, request
 
 from navicomp import time
+from navicomp.location import Meeus
+
+
+def _validate_required_fields(data, fields):
+    for field in fields:
+        if not data or field not in data:
+            return jsonify({"error": f"Missing '{field}' in request body"}), 400
+    return None
 
 
 def create_app(config_class=None):
@@ -29,8 +37,9 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime",))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
@@ -48,13 +57,14 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime",))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            gast = time.USN.GAST(api_datetime)
+            gast = time.Meeus.GAST(api_datetime)
             return jsonify({"gast": gast})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
@@ -67,13 +77,14 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime",))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            gmst = time.USN.GMST(api_datetime)
+            gmst = time.Meeus.GMST(api_datetime)
             return jsonify({"gmst": gmst})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
@@ -86,11 +97,9 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
-
-        if "longitude" not in data:
-            return jsonify({"error": "Missing 'longitude' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime", "longitude"))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
@@ -108,11 +117,9 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
-
-        if "longitude" not in data:
-            return jsonify({"error": "Missing 'longitude' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime", "longitude"))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
@@ -130,8 +137,9 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "julian_day" not in data:
-            return jsonify({"error": "Missing 'julian_day' in request body"}), 400
+        error_response = _validate_required_fields(data, ("julian_day",))
+        if error_response is not None:
+            return error_response
 
         julian_day = data["julian_day"]
         try:
@@ -148,14 +156,157 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        if not data or "datetime" not in data:
-            return jsonify({"error": "Missing 'datetime' in request body"}), 400
+        error_response = _validate_required_fields(data, ("datetime",))
+        if error_response is not None:
+            return error_response
 
         datetime_str = data["datetime"]
         try:
             api_julian_date = datetime.datetime.fromisoformat(datetime_str)
             julian_day = time.Transforms.Julian_day(api_julian_date)
             return jsonify({"julian_day": julian_day})
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/eq2ec", methods=["POST"])
+    def api_eq2ec():
+        """Convert equatorial to ecliptic coordinates.
+
+        Args a JSON payload with
+            Right Ascension as ValueWithUnits
+            Declination as ValueWithUnits
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with
+            Ecliptic longitude
+            Ecliptic latitude
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "right ascension", "declination")
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Eq2Ec(
+                data.get("right ascension", 0.0),
+                data.get("declination", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/ec2eq", methods=["POST"])
+    def api_ec2eq():
+        """Convert ecliptic to equatorial coordinates.
+
+        Args a JSON payload with
+            Ecliptic longitude as ValueWithUnits
+            Ecliptic latitude as ValueWithUnits
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with
+            Right ascension
+            Declination
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "ecliptic longitude", "ecliptic latitude")
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Ec2Eq(
+                data.get("ecliptic longitude", 0.0),
+                data.get("ecliptic latitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/eq2hz", methods=["POST"])
+    def api_eq2hz():
+        """Convert equatorial to horizontal equatorial coordinates.
+
+        Args a JSON payload with
+            Right Ascension as ValueWithUnits.
+            Declination as ValueWithUnits.
+            Observer's latitude as ValueWithUnits.
+            Observer's longitude as ValueWithUnits.
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with.
+            Azimuth measured westward from south
+            Altitude positive above the horizon.
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data,
+            ("datetime", "right ascension", "declination", "latitude", "longitude"),
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Eq2Hz(
+                data.get("right ascension", 0.0),
+                data.get("declination", 0.0),
+                data.get("latitude", 0.0),
+                data.get("longitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/hz2eq", methods=["POST"])
+    def api_hz2eq():
+        """Convert horizontal to equatorial equatorial coordinates.
+
+        Args a JSON payload with
+            Azimuth measured westward from south
+            Altitude positive above the horizon.
+            Observer's latitude as ValueWithUnits.
+            Observer's longitude as ValueWithUnits.
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with.
+            Right Ascension as ValueWithUnits.
+            Declination as ValueWithUnits.
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data,
+            ("datetime", "azimuth", "altitude", "latitude", "longitude"),
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Hz2Eq(
+                data.get("azimuth", 0.0),
+                data.get("altitude", 0.0),
+                data.get("latitude", 0.0),
+                data.get("longitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
