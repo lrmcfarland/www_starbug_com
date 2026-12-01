@@ -41,9 +41,9 @@ class Meeus:
             δ (ValueWithUnits): Declination.
             a_datetime (datetime): datetime of observation.
 
-        Returns:
-            A dictionary containing the ecliptic_longitude and latitude in
-                ValueWithUnits.
+        Returns a dictionary of:
+            λ (ValueWithUnits): ecliptic_longitude.
+            β (ValueWithUnits): ecliptic_latitude.
         """
         α_rad = find_radians(α, "Right ascension")
         δ_rad = find_radians(δ, "Declination")
@@ -89,9 +89,9 @@ class Meeus:
             β (ValueWithUnits): ecliptic_latitude.
             a_datetime (datetime): datetime of observation.
 
-        Returns:
-            A dictionary containing the right ascension α and declination δ
-                in ValueWithUnits.
+        Returns a dictionary of:
+            α (ValueWithUnits): Right ascension.
+            δ (ValueWithUnits): Declination.
         """
         λ_rad = find_radians(λ, "ecliptic_longitude")
         β_rad = find_radians(β, "ecliptic_latitude")

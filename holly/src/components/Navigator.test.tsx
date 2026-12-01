@@ -113,6 +113,131 @@ describe("Navigator", () => {
     expect(JSON.parse(eraCall[1].body).datetime).toBeTruthy();
   });
 
+  it("converts between equatorial, ecliptic, and horizontal coordinates on request", async () => {
+    const responses: Record<string, unknown> = {
+      "/api/timezones": [],
+      "/api/julian_day": { julian_day: { value: 2461311.5, units: "days" } },
+      "/api/gmst": { gmst: { value: 1.5, units: "hours" } },
+      "/api/gast": { gast: { value: 1.6, units: "hours" } },
+      "/api/era": { era: { value: 1.2, units: "degrees" } },
+      "/api/lmst": { lmst: { value: 1.5, units: "hours" } },
+      "/api/last": { last: { value: 1.7, units: "hours" } },
+      "/api/eq2ec": {
+        ecliptic_latitude: { value: 12, units: "degrees" },
+        ecliptic_longitude: { value: 123, units: "degrees" },
+      },
+      "/api/ec2eq": {
+        right_ascension: { value: 7.5, units: "hours" },
+        declination: { value: -10, units: "degrees" },
+      },
+      "/api/eq2hz": {
+        altitude: { value: 35, units: "degrees" },
+        azimuth: { value: 120, units: "degrees" },
+      },
+      "/api/hz2eq": {
+        right_ascension: { value: 7.5, units: "hours" },
+        declination: { value: -10, units: "degrees" },
+      },
+    };
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => responses[url] ?? {},
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(0);
+    expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(90);
+
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec")).toBe(
+      false,
+    );
+
+    fireEvent.change(screen.getByLabelText("Right ascension (hours)"), {
+      target: { value: "7.5" },
+    });
+    fireEvent.change(screen.getByLabelText("Declination (degrees)"), {
+      target: { value: "-10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/eq2ec");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        right_ascension: { value: 7.5, units: "hours" },
+        declination: { value: -10, units: "degrees" },
+      });
+      expect(
+        document.querySelector(".navigator-ecliptic-latitude-value"),
+      ).toHaveTextContent("12°00'00.00");
+    });
+
+    const observerInputs = document.querySelectorAll<HTMLInputElement>(
+      ".navigator-location-input",
+    );
+    fireEvent.change(observerInputs[0], { target: { value: "40" } });
+    fireEvent.change(observerInputs[1], { target: { value: "-74" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "To horizontal" }),
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/eq2hz");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        "observer latitude": { value: 40, units: "degrees" },
+        "observer longitude": { value: -74, units: "degrees" },
+      });
+      expect(document.querySelector(".navigator-altitude-value")).toHaveTextContent(
+        "35°00'00.00",
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText("Ecliptic latitude (degrees)"), {
+      target: { value: "12" },
+    });
+    fireEvent.change(screen.getByLabelText("Ecliptic longitude (degrees)"), {
+      target: { value: "123" },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Convert to equatorial" })[0],
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/ec2eq");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        ecliptic_latitude: { value: 12, units: "degrees" },
+        ecliptic_longitude: { value: 123, units: "degrees" },
+      });
+    });
+
+    fireEvent.change(screen.getByLabelText("Altitude (degrees)"), {
+      target: { value: "35" },
+    });
+    fireEvent.change(screen.getByLabelText("Azimuth (degrees)"), {
+      target: { value: "120" },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Convert to equatorial" })[1],
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/hz2eq");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        altitude: { value: 35, units: "degrees" },
+        azimuth: { value: 120, units: "degrees" },
+        "observer latitude": { value: 40, units: "degrees" },
+        "observer longitude": { value: -74, units: "degrees" },
+      });
+    });
+  });
+
   it("posts observer longitude to LMST and refreshes LMST when observer longitude changes", async () => {
     const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
       if (url === "/api/timezones") {
