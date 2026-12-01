@@ -133,9 +133,9 @@ class Meeus:
         Args:
             α (ValueWithUnits): Right ascension.
             δ (ValueWithUnits): Declination.
-            φ (ValueWithUnits): observer's latitude positive north,
+            φ (ValueWithUnits): Observer's latitude positive north,
                 negative south of the equator.
-            L (ValueWithUnits): observer's longitude positive west,
+            L (ValueWithUnits): Observer's longitude positive west,
                 negative east of Greenwich.
             a_datetime (datetime): datetime of observation.
 
@@ -187,9 +187,9 @@ class Meeus:
         Args:
             A (ValueWithUnits): Azimuth measured westward from south.
             h (ValueWithUnits): Altitude positive above the horizon.
-            φ (ValueWithUnits): observer's latitude positive north,
+            φ (ValueWithUnits): Observer's latitude positive north,
                 negative south of the equator.
-            L (ValueWithUnits): observer's longitude positive west,
+            L (ValueWithUnits): Observer's longitude positive west,
                 negative east of Greenwich.
             a_datetime (datetime): datetime of observation.
 

@@ -113,7 +113,7 @@ describe("Navigator", () => {
     expect(JSON.parse(eraCall[1].body).datetime).toBeTruthy();
   });
 
-  it("posts longitude to LMST and refreshes LMST when longitude changes", async () => {
+  it("posts observer longitude to LMST and refreshes LMST when observer longitude changes", async () => {
     const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
       if (url === "/api/timezones") {
         return Promise.resolve({ ok: true, json: async () => [] });
@@ -158,19 +158,23 @@ describe("Navigator", () => {
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/lmst")).toHaveLength(1);
     });
     const lmstCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/lmst");
-    expect(JSON.parse(String(lmstCalls()[0][1]?.body)).longitude).toEqual({
+    expect(
+      JSON.parse(String(lmstCalls()[0][1]?.body))["observer longitude"],
+    ).toEqual({
       value: 0,
       units: "degrees",
     });
 
-    fireEvent.change(screen.getByLabelText(/Longitude/), {
+    fireEvent.change(screen.getByLabelText(/Observer Longitude/), {
       target: { value: "-122.4194" },
     });
 
     await waitFor(() => {
       expect(lmstCalls()).toHaveLength(2);
     });
-    expect(JSON.parse(String(lmstCalls()[1][1]?.body)).longitude).toEqual({
+    expect(
+      JSON.parse(String(lmstCalls()[1][1]?.body))["observer longitude"],
+    ).toEqual({
       value: -122.4194,
       units: "degrees",
     });

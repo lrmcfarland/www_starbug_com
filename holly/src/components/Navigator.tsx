@@ -170,10 +170,10 @@ type LocationDisplayProps = {
   ianaTimezones: TimezoneGroup[];
   handleTimezoneChange: (timezone: string) => void;
   setMarkedTime: (value: string) => void;
-  latitude: string;
-  longitude: string;
-  onLatitudeChange: (value: string) => void;
-  onLongitudeChange: (value: string) => void;
+  observerLatitude: string;
+  observerLongitude: string;
+  onObserverLatitudeChange: (value: string) => void;
+  onObserverLongitudeChange: (value: string) => void;
 };
 
 function LocationDisplay({
@@ -185,10 +185,10 @@ function LocationDisplay({
   ianaTimezones,
   handleTimezoneChange,
   setMarkedTime,
-  latitude,
-  longitude,
-  onLatitudeChange,
-  onLongitudeChange,
+  observerLatitude,
+  observerLongitude,
+  onObserverLatitudeChange,
+  onObserverLongitudeChange,
 }: LocationDisplayProps) {
   return (
     <>
@@ -270,7 +270,7 @@ function LocationDisplay({
               </td>
             </tr>
             <tr>
-              <th scope="row">Latitude</th>
+              <th scope="row">Observer Latitude</th>
               <td>
                 <input
                   className="navigator-location-input"
@@ -278,9 +278,9 @@ function LocationDisplay({
                   min="-90"
                   max="90"
                   step="any"
-                  value={latitude}
+                  value={observerLatitude}
                   onChange={(event) =>
-                    onLatitudeChange(event.currentTarget.value)
+                    onObserverLatitudeChange(event.currentTarget.value)
                   }
                   placeholder="e.g. 37.7749"
                 />
@@ -289,19 +289,21 @@ function LocationDisplay({
             </tr>
             <tr>
               <th scope="row">
-                <label htmlFor="navigator-longitude">Longitude</label>
+                <label htmlFor="navigator-observer-longitude">
+                  Observer Longitude
+                </label>
               </th>
               <td>
                 <input
-                  id="navigator-longitude"
+                  id="navigator-observer-longitude"
                   className="navigator-location-input"
                   type="number"
                   min="-180"
                   max="180"
                   step="any"
-                  value={longitude}
+                  value={observerLongitude}
                   onChange={(event) =>
-                    onLongitudeChange(event.currentTarget.value)
+                    onObserverLongitudeChange(event.currentTarget.value)
                   }
                   placeholder="e.g. -122.4194"
                 />
@@ -509,8 +511,8 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   );
   const selectedDate = toZonedTime(new Date(markedTime), currentTimezone);
 
-  const [latitude, setLatitude] = useState<string>("");
-  const [longitude, setLongitude] = useState<string>("");
+  const [observerLatitude, setObserverLatitude] = useState<string>("");
+  const [observerLongitude, setObserverLongitude] = useState<string>("");
 
   const [julianDay, setJulianDay] =
     useState<TimestampedMeasurement | null>(null);
@@ -552,12 +554,20 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
 
   useEffect(() => {
     let isCurrentRequest = true;
-    void fetchLMST(markedTime, Number(longitude || 0), () => isCurrentRequest);
-    void fetchLAST(markedTime, Number(longitude || 0), () => isCurrentRequest);
+    void fetchLMST(
+      markedTime,
+      Number(observerLongitude || 0),
+      () => isCurrentRequest,
+    );
+    void fetchLAST(
+      markedTime,
+      Number(observerLongitude || 0),
+      () => isCurrentRequest,
+    );
     return () => {
       isCurrentRequest = false;
     };
-  }, [markedTime, longitude]);
+  }, [markedTime, observerLongitude]);
 
   function handleTimezoneChange(timezone: string) {
     setCurrentTimezone(timezone);
@@ -685,14 +695,20 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
 
   async function fetchLMST(
     datetime: string,
-    longitude: number,
+    observerLongitude: number,
     isCurrentRequest: () => boolean = () => true,
   ) {
     try {
       const response = await fetch("/api/lmst", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datetime, longitude: { value: longitude, units: "degrees" } }),
+        body: JSON.stringify({
+          datetime,
+          "observer longitude": {
+            value: observerLongitude,
+            units: "degrees",
+          },
+        }),
       });
       const data: { lmst?: { value: number; units: string }; error?: string } =
         await response.json();
@@ -714,14 +730,20 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
 
   async function fetchLAST(
     datetime: string,
-    longitude: number,
+    observerLongitude: number,
     isCurrentRequest: () => boolean = () => true,
   ) {
     try {
       const response = await fetch("/api/last", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datetime, longitude: { value: longitude, units: "degrees" } }),
+        body: JSON.stringify({
+          datetime,
+          "observer longitude": {
+            value: observerLongitude,
+            units: "degrees",
+          },
+        }),
       });
       const data: { last?: { value: number; units: string }; error?: string } =
         await response.json();
@@ -805,10 +827,10 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           handleTimezoneChange={handleTimezoneChange}
           setMarkedTime={setMarkedTime}
           markedTime={markedTime}
-          latitude={latitude}
-          longitude={longitude}
-          onLatitudeChange={setLatitude}
-          onLongitudeChange={setLongitude}
+          observerLatitude={observerLatitude}
+          observerLongitude={observerLongitude}
+          onObserverLatitudeChange={setObserverLatitude}
+          onObserverLongitudeChange={setObserverLongitude}
         />
       </div>
       <div className="starbug-card">

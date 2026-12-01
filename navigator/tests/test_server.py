@@ -149,7 +149,7 @@ class TestLMSTAPI:
             "/api/lmst",
             json={
                 "datetime": "1987-04-10T00:00:00+00:00",
-                "longitude": ValueWithUnits(value=0.0, units="degrees"),
+                "observer longitude": ValueWithUnits(value=0.0, units="degrees"),
             },
         )
         assert response.status_code == 200
@@ -174,7 +174,7 @@ class TestLASTAPI:
             "/api/last",
             json={
                 "datetime": "1987-04-10T00:00:00+00:00",
-                "longitude": ValueWithUnits(value=0.0, units="degrees"),
+                "observer longitude": ValueWithUnits(value=0.0, units="degrees"),
             },
         )
         assert response.status_code == 200
@@ -395,8 +395,8 @@ class TestEq2HzAPI:
                 "datetime": "1987-04-10T19:21:00+00:00",
                 "right ascension": {"value": 23.1546225, "units": "hours"},
                 "declination": {"value": -6.719891666666667, "units": "degrees"},
-                "latitude": {"value": 38.92138888888889, "units": "degrees"},
-                "longitude": {"value": 77.06555555555555, "units": "degrees"},
+                "observer latitude": {"value": 38.92138888888889, "units": "degrees"},
+                "observer longitude": {"value": 77.06555555555555, "units": "degrees"},
             },
         )
 
@@ -414,8 +414,8 @@ class TestEq2HzAPI:
                 {
                     "right ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "datetime",
             ),
@@ -423,8 +423,8 @@ class TestEq2HzAPI:
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "declination": {"value": -6.7198917, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "right ascension",
             ),
@@ -432,8 +432,8 @@ class TestEq2HzAPI:
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "right ascension": {"value": 23.1546225, "units": "hours"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "declination",
             ),
@@ -442,18 +442,18 @@ class TestEq2HzAPI:
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "right ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
-                "latitude",
+                "observer latitude",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "right ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
                 },
-                "longitude",
+                "observer longitude",
             ),
         ],
     )
@@ -472,8 +472,8 @@ class TestEq2HzAPI:
                 "datetime": "invalid",
                 "right ascension": {"value": 23.1546225, "units": "hours"},
                 "declination": {"value": -6.7198917, "units": "degrees"},
-                "latitude": {"value": 38.9213889, "units": "degrees"},
-                "longitude": {"value": 77.0655556, "units": "degrees"},
+                "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                "observer longitude": {"value": 77.0655556, "units": "degrees"},
             },
         )
 
@@ -482,15 +482,15 @@ class TestEq2HzAPI:
 
     @pytest.mark.parametrize(
         "invalid_field",
-        ["right ascension", "declination", "latitude", "longitude"],
+        ["right ascension", "declination", "observer latitude", "observer longitude"],
     )
     def test_invalid_coordinate_units(self, app, invalid_field):
         payload = {
             "datetime": "1987-04-10T19:21:00+00:00",
             "right ascension": {"value": 23.1546225, "units": "hours"},
             "declination": {"value": -6.7198917, "units": "degrees"},
-            "latitude": {"value": 38.9213889, "units": "degrees"},
-            "longitude": {"value": 77.0655556, "units": "degrees"},
+            "observer latitude": {"value": 38.9213889, "units": "degrees"},
+            "observer longitude": {"value": 77.0655556, "units": "degrees"},
         }
         payload[invalid_field]["units"] = "parsecs"
 
@@ -509,17 +509,15 @@ class TestHz2EqAPI:
                 "datetime": "1987-04-10T19:21:00+00:00",
                 "azimuth": {"value": 68.0337, "units": "degrees"},
                 "altitude": {"value": 15.1249, "units": "degrees"},
-                "latitude": {"value": 38.92138888888889, "units": "degrees"},
-                "longitude": {"value": 77.06555555555555, "units": "degrees"},
+                "observer latitude": {"value": 38.92138888888889, "units": "degrees"},
+                "observer longitude": {"value": 77.06555555555555, "units": "degrees"},
             },
         )
 
         assert response.status_code == 200
         data = response.get_json()
         assert data["right ascension"]["units"] == "hours"
-        assert data["right ascension"]["value"] == pytest.approx(
-            23.1546225, abs=1e-4
-        )
+        assert data["right ascension"]["value"] == pytest.approx(23.1546225, abs=1e-4)
         assert data["declination"]["units"] == "degrees"
         assert data["declination"]["value"] == pytest.approx(
             -6.719891666666667, abs=1e-4
@@ -532,8 +530,8 @@ class TestHz2EqAPI:
                 {
                     "azimuth": {"value": 68.0337, "units": "degrees"},
                     "altitude": {"value": 15.1249, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "datetime",
             ),
@@ -541,8 +539,8 @@ class TestHz2EqAPI:
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "altitude": {"value": 15.1249, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "azimuth",
             ),
@@ -550,8 +548,8 @@ class TestHz2EqAPI:
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "azimuth": {"value": 68.0337, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
                 "altitude",
             ),
@@ -560,18 +558,18 @@ class TestHz2EqAPI:
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "azimuth": {"value": 68.0337, "units": "degrees"},
                     "altitude": {"value": 15.1249, "units": "degrees"},
-                    "longitude": {"value": 77.0655556, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
-                "latitude",
+                "observer latitude",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "azimuth": {"value": 68.0337, "units": "degrees"},
                     "altitude": {"value": 15.1249, "units": "degrees"},
-                    "latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
                 },
-                "longitude",
+                "observer longitude",
             ),
         ],
     )
@@ -590,8 +588,8 @@ class TestHz2EqAPI:
                 "datetime": "invalid",
                 "azimuth": {"value": 68.0337, "units": "degrees"},
                 "altitude": {"value": 15.1249, "units": "degrees"},
-                "latitude": {"value": 38.9213889, "units": "degrees"},
-                "longitude": {"value": 77.0655556, "units": "degrees"},
+                "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                "observer longitude": {"value": 77.0655556, "units": "degrees"},
             },
         )
 
@@ -600,15 +598,15 @@ class TestHz2EqAPI:
 
     @pytest.mark.parametrize(
         "invalid_field",
-        ["azimuth", "altitude", "latitude", "longitude"],
+        ["azimuth", "altitude", "observer latitude", "observer longitude"],
     )
     def test_invalid_coordinate_units(self, app, invalid_field):
         payload = {
             "datetime": "1987-04-10T19:21:00+00:00",
             "azimuth": {"value": 68.0337, "units": "degrees"},
             "altitude": {"value": 15.1249, "units": "degrees"},
-            "latitude": {"value": 38.9213889, "units": "degrees"},
-            "longitude": {"value": 77.0655556, "units": "degrees"},
+            "observer latitude": {"value": 38.9213889, "units": "degrees"},
+            "observer longitude": {"value": 77.0655556, "units": "degrees"},
         }
         payload[invalid_field]["units"] = "parsecs"
 

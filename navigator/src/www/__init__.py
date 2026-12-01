@@ -97,14 +97,16 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        error_response = _validate_required_fields(data, ("datetime", "longitude"))
+        error_response = _validate_required_fields(
+            data, ("datetime", "observer longitude")
+        )
         if error_response is not None:
             return error_response
 
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            lmst = time.USN.LMST(api_datetime, data.get("longitude", 0.0))
+            lmst = time.USN.LMST(api_datetime, data.get("observer longitude", 0.0))
             return jsonify({"lmst": lmst})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
@@ -117,14 +119,16 @@ def create_app(config_class=None):
         """
         data = request.get_json()
 
-        error_response = _validate_required_fields(data, ("datetime", "longitude"))
+        error_response = _validate_required_fields(
+            data, ("datetime", "observer longitude")
+        )
         if error_response is not None:
             return error_response
 
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            last = time.USN.LAST(api_datetime, data.get("longitude", 0.0))
+            last = time.USN.LAST(api_datetime, data.get("observer longitude", 0.0))
             return jsonify({"last": last})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
@@ -253,7 +257,13 @@ def create_app(config_class=None):
 
         error_response = _validate_required_fields(
             data,
-            ("datetime", "right ascension", "declination", "latitude", "longitude"),
+            (
+                "datetime",
+                "right ascension",
+                "declination",
+                "observer latitude",
+                "observer longitude",
+            ),
         )
         if error_response is not None:
             return error_response
@@ -264,8 +274,8 @@ def create_app(config_class=None):
             result = Meeus.Eq2Hz(
                 data.get("right ascension", 0.0),
                 data.get("declination", 0.0),
-                data.get("latitude", 0.0),
-                data.get("longitude", 0.0),
+                data.get("observer latitude", 0.0),
+                data.get("observer longitude", 0.0),
                 api_datetime,
             )
             return jsonify(result)
@@ -291,7 +301,13 @@ def create_app(config_class=None):
 
         error_response = _validate_required_fields(
             data,
-            ("datetime", "azimuth", "altitude", "latitude", "longitude"),
+            (
+                "datetime",
+                "azimuth",
+                "altitude",
+                "observer latitude",
+                "observer longitude",
+            ),
         )
         if error_response is not None:
             return error_response
@@ -302,8 +318,8 @@ def create_app(config_class=None):
             result = Meeus.Hz2Eq(
                 data.get("azimuth", 0.0),
                 data.get("altitude", 0.0),
-                data.get("latitude", 0.0),
-                data.get("longitude", 0.0),
+                data.get("observer latitude", 0.0),
+                data.get("observer longitude", 0.0),
                 api_datetime,
             )
             return jsonify(result)
