@@ -230,23 +230,23 @@ class TestEq2EcAPI:
             "/api/eq2ec",
             json={
                 "datetime": "1987-04-10T19:21:00+00:00",
-                "right ascension": {"value": 7.755262777777778, "units": "hours"},
+                "right_ascension": {"value": 7.755262777777778, "units": "hours"},
                 "declination": {"value": 28.026183333333333, "units": "degrees"},
             },
         )
         assert response.status_code == 200
         data = response.get_json()
-        assert data["ecliptic longitude"]["units"] == "degrees"
-        assert data["ecliptic longitude"]["value"] == pytest.approx(113.21563, abs=1e-2)
-        assert data["ecliptic latitude"]["units"] == "degrees"
-        assert data["ecliptic latitude"]["value"] == pytest.approx(6.68417, abs=1e-2)
+        assert data["ecliptic_longitude"]["units"] == "degrees"
+        assert data["ecliptic_longitude"]["value"] == pytest.approx(113.21563, abs=1e-2)
+        assert data["ecliptic_latitude"]["units"] == "degrees"
+        assert data["ecliptic_latitude"]["value"] == pytest.approx(6.68417, abs=1e-2)
 
     @pytest.mark.parametrize(
         ("payload", "missing_field"),
         [
             (
                 {
-                    "right ascension": {"value": 7.75, "units": "hours"},
+                    "right_ascension": {"value": 7.75, "units": "hours"},
                     "declination": {"value": 28.0, "units": "degrees"},
                 },
                 "datetime",
@@ -256,12 +256,12 @@ class TestEq2EcAPI:
                     "datetime": "1987-04-10T19:21:00+00:00",
                     "declination": {"value": 28.0, "units": "degrees"},
                 },
-                "right ascension",
+                "right_ascension",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "right ascension": {"value": 7.75, "units": "hours"},
+                    "right_ascension": {"value": 7.75, "units": "hours"},
                 },
                 "declination",
             ),
@@ -280,7 +280,7 @@ class TestEq2EcAPI:
             "/api/eq2ec",
             json={
                 "datetime": "invalid",
-                "right ascension": {"value": 7.75, "units": "hours"},
+                "right_ascension": {"value": 7.75, "units": "hours"},
                 "declination": {"value": 28.0, "units": "degrees"},
             },
         )
@@ -293,7 +293,7 @@ class TestEq2EcAPI:
             "/api/eq2ec",
             json={
                 "datetime": "1987-04-10T19:21:00+00:00",
-                "right ascension": {"value": 7.75, "units": "parsecs"},
+                "right_ascension": {"value": 7.75, "units": "parsecs"},
                 "declination": {"value": 28.0, "units": "degrees"},
             },
         )
@@ -309,15 +309,15 @@ class TestEc2EqAPI:
             "/api/ec2eq",
             json={
                 "datetime": "1987-04-10T19:21:00+00:00",
-                "ecliptic longitude": {"value": 113.21563, "units": "degrees"},
-                "ecliptic latitude": {"value": 6.68417, "units": "degrees"},
+                "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
             },
         )
 
         assert response.status_code == 200
         data = response.get_json()
-        assert data["right ascension"]["units"] == "hours"
-        assert data["right ascension"]["value"] == pytest.approx(
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(
             7.755262777777778, abs=1e-2
         )
         assert data["declination"]["units"] == "degrees"
@@ -330,24 +330,24 @@ class TestEc2EqAPI:
         [
             (
                 {
-                    "ecliptic longitude": {"value": 113.21563, "units": "degrees"},
-                    "ecliptic latitude": {"value": 6.68417, "units": "degrees"},
+                    "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                    "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
                 },
                 "datetime",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "ecliptic latitude": {"value": 6.68417, "units": "degrees"},
+                    "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
                 },
-                "ecliptic longitude",
+                "ecliptic_longitude",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "ecliptic longitude": {"value": 113.21563, "units": "degrees"},
+                    "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
                 },
-                "ecliptic latitude",
+                "ecliptic_latitude",
             ),
         ],
     )
@@ -364,8 +364,8 @@ class TestEc2EqAPI:
             "/api/ec2eq",
             json={
                 "datetime": "invalid",
-                "ecliptic longitude": {"value": 113.21563, "units": "degrees"},
-                "ecliptic latitude": {"value": 6.68417, "units": "degrees"},
+                "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
             },
         )
 
@@ -377,8 +377,8 @@ class TestEc2EqAPI:
             "/api/ec2eq",
             json={
                 "datetime": "1987-04-10T19:21:00+00:00",
-                "ecliptic longitude": {"value": 113.21563, "units": "parsecs"},
-                "ecliptic latitude": {"value": 6.68417, "units": "degrees"},
+                "ecliptic_longitude": {"value": 113.21563, "units": "parsecs"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
             },
         )
 
@@ -393,7 +393,7 @@ class TestEq2HzAPI:
             "/api/eq2hz",
             json={
                 "datetime": "1987-04-10T19:21:00+00:00",
-                "right ascension": {"value": 23.1546225, "units": "hours"},
+                "right_ascension": {"value": 23.1546225, "units": "hours"},
                 "declination": {"value": -6.719891666666667, "units": "degrees"},
                 "observer latitude": {"value": 38.92138888888889, "units": "degrees"},
                 "observer longitude": {"value": 77.06555555555555, "units": "degrees"},
@@ -412,7 +412,7 @@ class TestEq2HzAPI:
         [
             (
                 {
-                    "right ascension": {"value": 23.1546225, "units": "hours"},
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
                     "observer latitude": {"value": 38.9213889, "units": "degrees"},
                     "observer longitude": {"value": 77.0655556, "units": "degrees"},
@@ -426,12 +426,12 @@ class TestEq2HzAPI:
                     "observer latitude": {"value": 38.9213889, "units": "degrees"},
                     "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
-                "right ascension",
+                "right_ascension",
             ),
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "right ascension": {"value": 23.1546225, "units": "hours"},
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
                     "observer latitude": {"value": 38.9213889, "units": "degrees"},
                     "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
@@ -440,7 +440,7 @@ class TestEq2HzAPI:
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "right ascension": {"value": 23.1546225, "units": "hours"},
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
                     "observer longitude": {"value": 77.0655556, "units": "degrees"},
                 },
@@ -449,7 +449,7 @@ class TestEq2HzAPI:
             (
                 {
                     "datetime": "1987-04-10T19:21:00+00:00",
-                    "right ascension": {"value": 23.1546225, "units": "hours"},
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
                     "declination": {"value": -6.7198917, "units": "degrees"},
                     "observer latitude": {"value": 38.9213889, "units": "degrees"},
                 },
@@ -470,7 +470,7 @@ class TestEq2HzAPI:
             "/api/eq2hz",
             json={
                 "datetime": "invalid",
-                "right ascension": {"value": 23.1546225, "units": "hours"},
+                "right_ascension": {"value": 23.1546225, "units": "hours"},
                 "declination": {"value": -6.7198917, "units": "degrees"},
                 "observer latitude": {"value": 38.9213889, "units": "degrees"},
                 "observer longitude": {"value": 77.0655556, "units": "degrees"},
@@ -482,12 +482,12 @@ class TestEq2HzAPI:
 
     @pytest.mark.parametrize(
         "invalid_field",
-        ["right ascension", "declination", "observer latitude", "observer longitude"],
+        ["right_ascension", "declination", "observer latitude", "observer longitude"],
     )
     def test_invalid_coordinate_units(self, app, invalid_field):
         payload = {
             "datetime": "1987-04-10T19:21:00+00:00",
-            "right ascension": {"value": 23.1546225, "units": "hours"},
+            "right_ascension": {"value": 23.1546225, "units": "hours"},
             "declination": {"value": -6.7198917, "units": "degrees"},
             "observer latitude": {"value": 38.9213889, "units": "degrees"},
             "observer longitude": {"value": 77.0655556, "units": "degrees"},
@@ -516,8 +516,8 @@ class TestHz2EqAPI:
 
         assert response.status_code == 200
         data = response.get_json()
-        assert data["right ascension"]["units"] == "hours"
-        assert data["right ascension"]["value"] == pytest.approx(23.1546225, abs=1e-4)
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(23.1546225, abs=1e-4)
         assert data["declination"]["units"] == "degrees"
         assert data["declination"]["value"] == pytest.approx(
             -6.719891666666667, abs=1e-4

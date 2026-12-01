@@ -182,13 +182,13 @@ def create_app(config_class=None):
             a_datetime (datetime): datetime of observation.
 
         Returns a JSON response with
-            Ecliptic longitude
-            Ecliptic latitude
+            ecliptic_longitude
+            ecliptic_latitude
         """
         data = request.get_json()
 
         error_response = _validate_required_fields(
-            data, ("datetime", "right ascension", "declination")
+            data, ("datetime", "right_ascension", "declination")
         )
         if error_response is not None:
             return error_response
@@ -197,7 +197,7 @@ def create_app(config_class=None):
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
             result = Meeus.Eq2Ec(
-                data.get("right ascension", 0.0),
+                data.get("right_ascension", 0.0),
                 data.get("declination", 0.0),
                 api_datetime,
             )
@@ -210,8 +210,8 @@ def create_app(config_class=None):
         """Convert ecliptic to equatorial coordinates.
 
         Args a JSON payload with
-            Ecliptic longitude as ValueWithUnits
-            Ecliptic latitude as ValueWithUnits
+            ecliptic_longitude as ValueWithUnits
+            ecliptic_latitude as ValueWithUnits
             a_datetime (datetime): datetime of observation.
 
         Returns a JSON response with
@@ -221,7 +221,7 @@ def create_app(config_class=None):
         data = request.get_json()
 
         error_response = _validate_required_fields(
-            data, ("datetime", "ecliptic longitude", "ecliptic latitude")
+            data, ("datetime", "ecliptic_longitude", "ecliptic_latitude")
         )
         if error_response is not None:
             return error_response
@@ -230,8 +230,8 @@ def create_app(config_class=None):
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
             result = Meeus.Ec2Eq(
-                data.get("ecliptic longitude", 0.0),
-                data.get("ecliptic latitude", 0.0),
+                data.get("ecliptic_longitude", 0.0),
+                data.get("ecliptic_latitude", 0.0),
                 api_datetime,
             )
             return jsonify(result)
@@ -259,7 +259,7 @@ def create_app(config_class=None):
             data,
             (
                 "datetime",
-                "right ascension",
+                "right_ascension",
                 "declination",
                 "observer latitude",
                 "observer longitude",
@@ -272,7 +272,7 @@ def create_app(config_class=None):
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
             result = Meeus.Eq2Hz(
-                data.get("right ascension", 0.0),
+                data.get("right_ascension", 0.0),
                 data.get("declination", 0.0),
                 data.get("observer latitude", 0.0),
                 data.get("observer longitude", 0.0),

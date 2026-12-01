@@ -42,7 +42,7 @@ class Meeus:
             a_datetime (datetime): datetime of observation.
 
         Returns:
-            A dictionary containing the ecliptic longitude and latitude in
+            A dictionary containing the ecliptic_longitude and latitude in
                 ValueWithUnits.
         """
         α_rad = find_radians(α, "Right ascension")
@@ -64,10 +64,10 @@ class Meeus:
         )
 
         return {
-            "ecliptic longitude": ValueWithUnits(
+            "ecliptic_longitude": ValueWithUnits(
                 value=np.degrees(λ_rad), units="degrees"
             ),
-            "ecliptic latitude": ValueWithUnits(
+            "ecliptic_latitude": ValueWithUnits(
                 value=np.degrees(β_rad), units="degrees"
             ),
         }
@@ -85,16 +85,16 @@ class Meeus:
         13.3 13.4 Conversion of Ecliptic Coordinates to Equatorial Coordinates.
 
         Args:
-            λ (ValueWithUnits): Ecliptic longitude.
-            β (ValueWithUnits): Ecliptic latitude.
+            λ (ValueWithUnits): ecliptic_longitude.
+            β (ValueWithUnits): ecliptic_latitude.
             a_datetime (datetime): datetime of observation.
 
         Returns:
             A dictionary containing the right ascension α and declination δ
                 in ValueWithUnits.
         """
-        λ_rad = find_radians(λ, "Ecliptic longitude")
-        β_rad = find_radians(β, "Ecliptic latitude")
+        λ_rad = find_radians(λ, "ecliptic_longitude")
+        β_rad = find_radians(β, "ecliptic_latitude")
 
         ε_true = time.Meeus.obliquity_true(a_datetime)
         ε_true_rad = find_radians(ε_true["obliquity true"], "Ec2Eq")
@@ -112,7 +112,7 @@ class Meeus:
         logging.debug(f"Meeus Ec2Eq declination {np.degrees(δ_rad)} degrees.")
 
         return {
-            "right ascension": ValueWithUnits(
+            "right_ascension": ValueWithUnits(
                 value=np.degrees(α_rad) / 15.0, units="hours"
             ),
             "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
@@ -146,7 +146,7 @@ class Meeus:
                 measured westward from south and altitude h positive
                 above the horizon, negative below.
         """
-        α_hrs = find_hours(α, "Right ascension")
+        α_hrs = find_hours(α, "right_ascension")
         δ_rad = find_radians(δ, "Declination")
         φ_rad = find_radians(φ, "Latitude")
         L_hrs = find_hours(L, "Longitude")
@@ -196,7 +196,7 @@ class Meeus:
         TODO: azimuth north and IAU longitude positive east options
 
         Returns:
-            A dictionary of ValueWithUnits containing the right ascension
+            A dictionary of ValueWithUnits containing the right_ascension
             and declination of the observed object.
         """
 
@@ -221,6 +221,6 @@ class Meeus:
         logging.debug(f"Meeus Hz2Eq declination {degrees_to_dms(h_rad)}")
 
         return {
-            "right ascension": ValueWithUnits(value=α_hrs, units="hours"),
+            "right_ascension": ValueWithUnits(value=α_hrs, units="hours"),
             "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
         }
