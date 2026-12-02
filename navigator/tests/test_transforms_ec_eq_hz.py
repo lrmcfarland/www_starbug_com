@@ -1,4 +1,4 @@
-"""Tests for the location module."""
+"""Tests for ecliptic, equatorial, and horizontal transformations."""
 
 import datetime
 from zoneinfo import ZoneInfo
@@ -6,13 +6,13 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from navicomp import ValueWithUnits
-from navicomp.location import Meeus
+from navicomp.transforms_ec_eq_hz import Meeus
 from navicomp.transforms import dms_to_degrees, hms_to_hours
 from navicomp.transforms import Error as TransformError
 
 
-class TestLocationMeeus:
-    """Tests for the Meeus class."""
+class TestTransformsEcEqHzMeeus:
+    """Tests for the Meeus ecliptic, equatorial, and horizontal transforms."""
 
     @pytest.mark.parametrize(
         "α, δ, a_datetime",

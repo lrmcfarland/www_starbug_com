@@ -3,7 +3,7 @@ import datetime
 from flask import Flask, jsonify, request
 
 from navicomp import time
-from navicomp.location import Meeus
+from navicomp.transforms_ec_eq_hz import Meeus
 
 
 def _validate_required_fields(data, fields):

@@ -1,4 +1,4 @@
-"""Location module for astronomical calculations."""
+"""Ecliptic, equatorial, and horizontal astronomical transformations."""
 
 import datetime
 import logging
