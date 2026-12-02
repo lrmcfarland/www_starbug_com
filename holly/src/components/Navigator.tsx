@@ -486,10 +486,10 @@ function EcEqHzTranslationDisplay({
 }: EcEqHzTranslationDisplayProps) {
   const [rightAscensionInput, setRightAscensionInput] = useState("0");
   const [declinationInput, setDeclinationInput] = useState("90");
-  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("");
-  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("");
-  const [altitudeInput, setAltitudeInput] = useState("");
-  const [azimuthInput, setAzimuthInput] = useState("");
+  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("0");
+  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("0");
+  const [altitudeInput, setAltitudeInput] = useState("0");
+  const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
 
   return (
@@ -498,6 +498,75 @@ function EcEqHzTranslationDisplay({
         <fieldset>
           <legend>Coordinate Translation</legend>
           <div className="navigator-translation-content">
+            <fieldset>
+              <legend>Ecliptic coordinates</legend>
+              <table className="navigator-translation-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Latitude</th>
+                    <td>
+                      <input
+                        className="navigator-location-input"
+                        aria-label="ecliptic_latitude (degrees)"
+                        type="number"
+                        step="any"
+                        value={eclipticLatitudeInput}
+                        onChange={(event) =>
+                          setEclipticLatitudeInput(event.currentTarget.value)
+                        }
+                      />
+                    </td>
+                    <td className="navigator-ecliptic-latitude-value">
+                      {eclipticLatitude?.timestamp === markedTimestamp
+                        ? formatSiderealMeasurement(eclipticLatitude, isDMSFormat, {
+                            hourFormat: false,
+                            decimalPlaces,
+                          })
+                        : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Longitude</th>
+                    <td>
+                      <input
+                        className="navigator-location-input"
+                        aria-label="ecliptic_longitude (degrees)"
+                        type="number"
+                        step="any"
+                        value={eclipticLongitudeInput}
+                        onChange={(event) =>
+                          setEclipticLongitudeInput(event.currentTarget.value)
+                        }
+                      />
+                    </td>
+                    <td className="navigator-ecliptic-longitude-value">
+                    {eclipticLongitude?.timestamp === markedTimestamp
+                      ? formatSiderealMeasurement(eclipticLongitude, isDMSFormat, {
+                          hourFormat: false,
+                          decimalPlaces,
+                        })
+                      : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Convert</th>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onConvertEclipticToEquatorial(
+                            eclipticLatitudeInput,
+                            eclipticLongitudeInput,
+                          )
+                        }
+                      >
+                        To equatorial
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </fieldset>
             <fieldset>
               <legend>Equatorial coordinates</legend>
               <table className="navigator-translation-table">
@@ -589,82 +658,11 @@ function EcEqHzTranslationDisplay({
               </table>
             </fieldset>
             <fieldset>
-              <legend>Ecliptic coordinates</legend>
-              <table className="navigator-translation-table">
-                <tbody>
-                  <tr>
-                    <th scope="row">Latitude</th>
-                    <td>
-                      <input
-                        className="navigator-location-input"
-                        aria-label="Ecliptic latitude (degrees)"
-                        type="number"
-                        step="any"
-                        value={eclipticLatitudeInput}
-                        onChange={(event) =>
-                          setEclipticLatitudeInput(event.currentTarget.value)
-                        }
-                      />
-                    </td>
-                    <td className="navigator-ecliptic-latitude-value">
-                      {eclipticLatitude?.timestamp === markedTimestamp
-                        ? formatSiderealMeasurement(eclipticLatitude, isDMSFormat, {
-                            hourFormat: false,
-                            decimalPlaces,
-                          })
-                        : "TBD"}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Longitude</th>
-                    <td>
-                      <input
-                        className="navigator-location-input"
-                        aria-label="Ecliptic longitude (degrees)"
-                        type="number"
-                        step="any"
-                        value={eclipticLongitudeInput}
-                        onChange={(event) =>
-                          setEclipticLongitudeInput(event.currentTarget.value)
-                        }
-                      />
-                    </td>
-                    <td className="navigator-ecliptic-longitude-value">
-                    {eclipticLongitude?.timestamp === markedTimestamp
-                      ? formatSiderealMeasurement(eclipticLongitude, isDMSFormat, {
-                          hourFormat: false,
-                          decimalPlaces,
-                        })
-                      : "TBD"}
-                    </td>
-
-                  </tr>
-                  <tr>
-                    <th scope="row">Convert</th>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onConvertEclipticToEquatorial(
-                            eclipticLatitudeInput,
-                            eclipticLongitudeInput,
-                          )
-                        }
-                      >
-                        Convert to equatorial
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </fieldset>
-            <fieldset>
               <legend>Horizontal coordinates</legend>
               <p>
                 Observer: {observerLatitude || "not set"}° latitude,{" "}
                 {observerLongitude || "not set"}° longitude
               </p>
-
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
@@ -725,7 +723,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        Convert to equatorial
+                        To equatorial
                       </button>
                     </td>
                   </tr>
@@ -1102,60 +1100,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     }
   }
 
-async function fetchEquatorialToEcliptic(
-    datetime: string,
-    rightAscension: number,
-    declination: number,
-    isCurrentRequest: () => boolean = () => true,
-  ) {
-    try {
-      const response = await fetch("/api/eq2ec", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          datetime,
-          right_ascension: { value: rightAscension, units: "hours" },
-          declination: { value: declination, units: "degrees" },
-        }),
-      });
-      const data:
-        | {
-            ecliptic_latitude?: { value: number; units: string };
-            ecliptic_longitude?: { value: number; units: string };
-            error?: string;
-          }
-        | undefined = await response.json();
-
-      if (
-        !response.ok ||
-        data === undefined ||
-        data.ecliptic_latitude === undefined ||
-        data.ecliptic_longitude === undefined
-      ) {
-        throw new Error(
-          data?.error ?? "Unable to retrieve ecliptic coordinates",
-        );
-      }
-
-      if (isCurrentRequest()) {
-        setEclipticLatitude({
-          timestamp: new Date(datetime).getTime(),
-          ...data.ecliptic_latitude,
-        });
-        setEclipticLongitude({
-          timestamp: new Date(datetime).getTime(),
-          ...data.ecliptic_longitude,
-        });
-        setTranslationError(null);
-      }
-    } catch (requestError) {
-      if (isCurrentRequest()) {
-        setTranslationError(getRequestErrorMessage(requestError));
-      }
-    }
-  }
-
-  async function fetchEclipticToEquatorial(
+async function fetchEc2Eq(
     datetime: string,
     eclipticLatitude: number,
     eclipticLongitude: number,
@@ -1198,6 +1143,59 @@ async function fetchEquatorialToEcliptic(
         setDeclination({
           timestamp: new Date(datetime).getTime(),
           ...data.declination,
+        });
+        setTranslationError(null);
+      }
+    } catch (requestError) {
+      if (isCurrentRequest()) {
+        setTranslationError(getRequestErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function fetchEq2Ec(
+    datetime: string,
+    rightAscension: number,
+    declination: number,
+    isCurrentRequest: () => boolean = () => true,
+  ) {
+    try {
+      const response = await fetch("/api/eq2ec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          datetime,
+          right_ascension: { value: rightAscension, units: "hours" },
+          declination: { value: declination, units: "degrees" },
+        }),
+      });
+      const data:
+        | {
+            ecliptic_latitude?: { value: number; units: string };
+            ecliptic_longitude?: { value: number; units: string };
+            error?: string;
+          }
+        | undefined = await response.json();
+
+      if (
+        !response.ok ||
+        data === undefined ||
+        data.ecliptic_latitude === undefined ||
+        data.ecliptic_longitude === undefined
+      ) {
+        throw new Error(
+          data?.error ?? "Unable to retrieve ecliptic coordinates",
+        );
+      }
+
+      if (isCurrentRequest()) {
+        setEclipticLatitude({
+          timestamp: new Date(datetime).getTime(),
+          ...data.ecliptic_latitude,
+        });
+        setEclipticLongitude({
+          timestamp: new Date(datetime).getTime(),
+          ...data.ecliptic_longitude,
         });
         setTranslationError(null);
       }
@@ -1340,30 +1338,30 @@ async function fetchEquatorialToEcliptic(
     return values.map(Number);
   }
 
-  function handleConvertEquatorialToEcliptic(
+  function handleConvertEq2Ec(
     rightAscensionInput: string,
     declinationInput: string,
   ) {
     const coordinates = parseCoordinates(
       [rightAscensionInput, declinationInput],
-      ["right ascension", "declination"],
+      ["right_ascension", "declination"],
     );
     if (!coordinates) return;
     setTranslationError(null);
-    void fetchEquatorialToEcliptic(markedTime, coordinates[0], coordinates[1]);
+    void fetchEq2Ec(markedTime, coordinates[0], coordinates[1]);
   }
 
-  function handleConvertEclipticToEquatorial(
+  function handleConvertEc2Eq(
     eclipticLatitudeInput: string,
     eclipticLongitudeInput: string,
   ) {
     const coordinates = parseCoordinates(
       [eclipticLatitudeInput, eclipticLongitudeInput],
-      ["ecliptic latitude", "ecliptic longitude"],
+      ["ecliptic_latitude", "ecliptic_longitude"],
     );
     if (!coordinates) return;
     setTranslationError(null);
-    void fetchEclipticToEquatorial(markedTime, coordinates[0], coordinates[1]);
+    void fetchEc2Eq(markedTime, coordinates[0], coordinates[1]);
   }
 
   function handleConvertEquatorialToHorizontal(
@@ -1372,7 +1370,7 @@ async function fetchEquatorialToEcliptic(
   ) {
     const coordinates = parseCoordinates(
       [rightAscensionInput, declinationInput],
-      ["right ascension", "declination"],
+      ["right_ascension", "declination"],
     );
     const observerCoordinates = parseCoordinates(
       [observerLatitude, observerLongitude],
@@ -1473,8 +1471,8 @@ async function fetchEquatorialToEcliptic(
           markedTime={markedTime}
           observerLatitude={observerLatitude}
           observerLongitude={observerLongitude}
-          onConvertEquatorialToEcliptic={handleConvertEquatorialToEcliptic}
-          onConvertEclipticToEquatorial={handleConvertEclipticToEquatorial}
+          onConvertEquatorialToEcliptic={handleConvertEq2Ec}
+          onConvertEclipticToEquatorial={handleConvertEc2Eq}
           onConvertEquatorialToHorizontal={handleConvertEquatorialToHorizontal}
           onConvertHorizontalToEquatorial={handleConvertHorizontalToEquatorial}
           rightAscension={rightAscension}

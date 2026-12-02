@@ -177,9 +177,9 @@ def create_app(config_class=None):
         """Convert equatorial to ecliptic coordinates.
 
         Args a JSON payload with
-            Right Ascension as ValueWithUnits
-            Declination as ValueWithUnits
-            a_datetime (datetime): datetime of observation.
+            right_ascension as ValueWithUnits
+            declination as ValueWithUnits
+            datetime (datetime): datetime of observation.
 
         Returns a JSON response with
             ecliptic_longitude
@@ -212,11 +212,11 @@ def create_app(config_class=None):
         Args a JSON payload with
             ecliptic_longitude as ValueWithUnits
             ecliptic_latitude as ValueWithUnits
-            a_datetime (datetime): datetime of observation.
+            datetime (datetime): datetime of observation.
 
         Returns a JSON response with
-            Right ascension
-            Declination
+            right_ascension
+            declination
         """
         data = request.get_json()
 

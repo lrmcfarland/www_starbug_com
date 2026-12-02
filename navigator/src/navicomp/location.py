@@ -23,7 +23,56 @@ class Error(Exception):
 
 
 class Meeus:
-    """Location transformations for astronomical calculations."""
+    """Transformations for astronomical calculations.
+
+    Meeus, 2009, Astronomical Algorithms, 2nd Edition
+    """
+
+    @staticmethod
+    def Ec2Eq(
+        λ: ValueWithUnits,
+        β: ValueWithUnits,
+        a_datetime: datetime,
+    ) -> dict[str, ValueWithUnits]:
+        """Convert ecliptic to equatorial coordinates.
+
+        Meeus, p. 93,
+
+        13.3 13.4 Conversion of Ecliptic into Equatorial Coordinates.
+
+        Args:
+            λ (ValueWithUnits): ecliptic_longitude.
+            β (ValueWithUnits): ecliptic_latitude.
+            a_datetime (datetime): datetime of observation.
+
+        Returns a dictionary of:
+            right_ascension (ValueWithUnits): Right ascension.
+            declination (ValueWithUnits): Declination.
+        """
+        λ_rad = find_radians(λ, "ecliptic_longitude")
+        β_rad = find_radians(β, "ecliptic_latitude")
+
+        ε_true = time.Meeus.obliquity_true(a_datetime)
+        ε_true_rad = find_radians(ε_true["obliquity true"], "Ec2Eq")
+
+        α_rad = np.arctan2(
+            np.sin(λ_rad) * np.cos(ε_true_rad) - np.tan(β_rad) * np.sin(ε_true_rad),
+            np.cos(λ_rad),
+        )
+        δ_rad = np.arcsin(
+            np.sin(β_rad) * np.cos(ε_true_rad)
+            + np.cos(β_rad) * np.sin(ε_true_rad) * np.sin(λ_rad)
+        )
+
+        logging.debug(f"Meeus Ec2Eq RA {np.degrees(α_rad) / 15.0} hours.")
+        logging.debug(f"Meeus Ec2Eq declination {np.degrees(δ_rad)} degrees.")
+
+        return {
+            "right_ascension": ValueWithUnits(
+                value=np.degrees(α_rad) / 15.0, units="hours"
+            ),
+            "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
+        }
 
     @staticmethod
     def Eq2Ec(
@@ -33,8 +82,8 @@ class Meeus:
     ) -> dict[str, ValueWithUnits]:
         """Convert equatorial to ecliptic coordinates.
 
-        Meeus, 2009, Astronomical Algorithms, 2nd Edition, Chapter 13, page 93,
-        13.1. Conversion of Equatorial Coordinates to Ecliptic Coordinates.
+        Meeus, 2nd, p. 93,
+        13.1 13.2 Conversion of Equatorial into Ecliptic Coordinates.
 
         Args:
             α (ValueWithUnits): Right ascension.
@@ -42,8 +91,8 @@ class Meeus:
             a_datetime (datetime): datetime of observation.
 
         Returns a dictionary of:
-            λ (ValueWithUnits): ecliptic_longitude.
-            β (ValueWithUnits): ecliptic_latitude.
+            ecliptic_longitude (ValueWithUnits): ecliptic longitude.
+            ecliptic_latitude (ValueWithUnits): ecliptic latitude.
         """
         α_rad = find_radians(α, "Right ascension")
         δ_rad = find_radians(δ, "Declination")
@@ -73,52 +122,6 @@ class Meeus:
         }
 
     @staticmethod
-    def Ec2Eq(
-        λ: ValueWithUnits,
-        β: ValueWithUnits,
-        a_datetime: datetime,
-    ) -> dict[str, ValueWithUnits]:
-        """Convert ecliptic to equatorial coordinates.
-
-        Meeus, 2nd, p. 93,
-
-        13.3 13.4 Conversion of Ecliptic Coordinates to Equatorial Coordinates.
-
-        Args:
-            λ (ValueWithUnits): ecliptic_longitude.
-            β (ValueWithUnits): ecliptic_latitude.
-            a_datetime (datetime): datetime of observation.
-
-        Returns a dictionary of:
-            α (ValueWithUnits): Right ascension.
-            δ (ValueWithUnits): Declination.
-        """
-        λ_rad = find_radians(λ, "ecliptic_longitude")
-        β_rad = find_radians(β, "ecliptic_latitude")
-
-        ε_true = time.Meeus.obliquity_true(a_datetime)
-        ε_true_rad = find_radians(ε_true["obliquity true"], "Ec2Eq")
-
-        α_rad = np.arctan2(
-            np.sin(λ_rad) * np.cos(ε_true_rad) - np.tan(β_rad) * np.sin(ε_true_rad),
-            np.cos(λ_rad),
-        )
-        δ_rad = np.arcsin(
-            np.sin(β_rad) * np.cos(ε_true_rad)
-            + np.cos(β_rad) * np.sin(ε_true_rad) * np.sin(λ_rad)
-        )
-
-        logging.debug(f"Meeus Ec2Eq RA {np.degrees(α_rad) / 15.0} hours.")
-        logging.debug(f"Meeus Ec2Eq declination {np.degrees(δ_rad)} degrees.")
-
-        return {
-            "right_ascension": ValueWithUnits(
-                value=np.degrees(α_rad) / 15.0, units="hours"
-            ),
-            "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
-        }
-
-    @staticmethod
     def Eq2Hz(
         α: ValueWithUnits,
         δ: ValueWithUnits,
@@ -141,10 +144,10 @@ class Meeus:
 
         TODO: azimuth north and IAU longitude positive east options
 
-        Returns:
-            A dictionary of ValueWithUnits containing the azimuth A
-                measured westward from south and altitude h positive
-                above the horizon, negative below.
+        Returns a dictionary of:
+            azimuth (ValueWithUnits): Azimuth measured westward from south.
+            altitude (ValueWithUnits): Altitude positive above the horizon.
+
         """
         α_hrs = find_hours(α, "right_ascension")
         δ_rad = find_radians(δ, "Declination")
@@ -195,9 +198,9 @@ class Meeus:
 
         TODO: azimuth north and IAU longitude positive east options
 
-        Returns:
-            A dictionary of ValueWithUnits containing the right_ascension
-            and declination of the observed object.
+        Returns a dictionary of:
+            right_ascension (ValueWithUnits): Right ascension.
+            declination (ValueWithUnits): Declination.
         """
 
         A_rad = find_radians(A, "Azimuth")

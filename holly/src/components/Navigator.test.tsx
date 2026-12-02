@@ -122,13 +122,13 @@ describe("Navigator", () => {
       "/api/era": { era: { value: 1.2, units: "degrees" } },
       "/api/lmst": { lmst: { value: 1.5, units: "hours" } },
       "/api/last": { last: { value: 1.7, units: "hours" } },
-      "/api/eq2ec": {
-        ecliptic_latitude: { value: 12, units: "degrees" },
-        ecliptic_longitude: { value: 123, units: "degrees" },
-      },
       "/api/ec2eq": {
-        right_ascension: { value: 7.5, units: "hours" },
-        declination: { value: -10, units: "degrees" },
+        right_ascension: { value: 12, units: "hours" },
+        declination: { value: 123, units: "degrees" },
+      },
+      "/api/eq2ec": {
+        ecliptic_latitude: { value: 7.5, units: "degrees" },
+        ecliptic_longitude: { value: -10, units: "degrees" },
       },
       "/api/eq2hz": {
         altitude: { value: 35, units: "degrees" },
@@ -152,7 +152,7 @@ describe("Navigator", () => {
     expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(0);
     expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(90);
 
-    expect(fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec")).toBe(
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/ec2eq")).toBe(
       false,
     );
 
@@ -171,9 +171,6 @@ describe("Navigator", () => {
         right_ascension: { value: 7.5, units: "hours" },
         declination: { value: -10, units: "degrees" },
       });
-      expect(
-        document.querySelector(".navigator-ecliptic-latitude-value"),
-      ).toHaveTextContent("12°00'00.00");
     });
 
     const observerInputs = document.querySelectorAll<HTMLInputElement>(
@@ -197,14 +194,14 @@ describe("Navigator", () => {
       );
     });
 
-    fireEvent.change(screen.getByLabelText("Ecliptic latitude (degrees)"), {
+    fireEvent.change(screen.getByLabelText("ecliptic_latitude (degrees)"), {
       target: { value: "12" },
     });
-    fireEvent.change(screen.getByLabelText("Ecliptic longitude (degrees)"), {
+    fireEvent.change(screen.getByLabelText("ecliptic_longitude (degrees)"), {
       target: { value: "123" },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Convert to equatorial" })[0],
+      screen.getAllByRole("button", { name: "To equatorial" })[0],
     );
 
     await waitFor(() => {
@@ -214,6 +211,9 @@ describe("Navigator", () => {
         ecliptic_latitude: { value: 12, units: "degrees" },
         ecliptic_longitude: { value: 123, units: "degrees" },
       });
+      expect(
+        document.querySelector(".navigator-right-ascension-value"),
+      ).toHaveTextContent("12:00:00.00 h:m:s");
     });
 
     fireEvent.change(screen.getByLabelText("Altitude (degrees)"), {
@@ -223,7 +223,7 @@ describe("Navigator", () => {
       target: { value: "120" },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Convert to equatorial" })[1],
+      screen.getAllByRole("button", { name: "To equatorial" })[1],
     );
 
     await waitFor(() => {
