@@ -491,6 +491,48 @@ function EcEqHzTranslationDisplay({
   const [altitudeInput, setAltitudeInput] = useState("0");
   const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
+  const rightAscensionValue = Number(rightAscensionInput);
+  const declinationValue = Number(declinationInput);
+  const eclipticLatitudeValue = Number(eclipticLatitudeInput);
+  const eclipticLongitudeValue = Number(eclipticLongitudeInput);
+  const altitudeValue = Number(altitudeInput);
+  const azimuthValue = Number(azimuthInput);
+  const displayedRightAscension =
+    rightAscension?.timestamp === markedTimestamp &&
+    rightAscensionInput.trim() !== "" &&
+    Number.isFinite(rightAscensionValue)
+      ? { ...rightAscension, value: rightAscensionValue }
+      : null;
+  const displayedDeclination =
+    declination?.timestamp === markedTimestamp &&
+    declinationInput.trim() !== "" &&
+    Number.isFinite(declinationValue)
+      ? { ...declination, value: declinationValue }
+      : null;
+  const displayedEclipticLatitude =
+    eclipticLatitude?.timestamp === markedTimestamp &&
+    eclipticLatitudeInput.trim() !== "" &&
+    Number.isFinite(eclipticLatitudeValue)
+      ? { ...eclipticLatitude, value: eclipticLatitudeValue }
+      : null;
+  const displayedEclipticLongitude =
+    eclipticLongitude?.timestamp === markedTimestamp &&
+    eclipticLongitudeInput.trim() !== "" &&
+    Number.isFinite(eclipticLongitudeValue)
+      ? { ...eclipticLongitude, value: eclipticLongitudeValue }
+      : null;
+  const displayedAltitude =
+    altitude?.timestamp === markedTimestamp &&
+    altitudeInput.trim() !== "" &&
+    Number.isFinite(altitudeValue)
+      ? { ...altitude, value: altitudeValue }
+      : null;
+  const displayedAzimuth =
+    azimuth?.timestamp === markedTimestamp &&
+    azimuthInput.trim() !== "" &&
+    Number.isFinite(azimuthValue)
+      ? { ...azimuth, value: azimuthValue }
+      : null;
 
   useEffect(() => {
     if (rightAscension?.timestamp === markedTimestamp) {
@@ -553,11 +595,15 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-ecliptic-latitude-value">
-                      {eclipticLatitude?.timestamp === markedTimestamp
-                        ? formatSiderealMeasurement(eclipticLatitude, isDMSFormat, {
-                            hourFormat: false,
-                            decimalPlaces,
-                          })
+                      {displayedEclipticLatitude
+                        ? formatSiderealMeasurement(
+                            displayedEclipticLatitude,
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
                         : "TBD"}
                     </td>
                   </tr>
@@ -576,12 +622,16 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-ecliptic-longitude-value">
-                    {eclipticLongitude?.timestamp === markedTimestamp
-                      ? formatSiderealMeasurement(eclipticLongitude, isDMSFormat, {
-                          hourFormat: false,
-                          decimalPlaces,
-                        })
-                      : "TBD"}
+                      {displayedEclipticLongitude
+                        ? formatSiderealMeasurement(
+                            displayedEclipticLongitude,
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
+                        : "TBD"}
                     </td>
                   </tr>
                   <tr>
@@ -622,9 +672,9 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-right-ascension-value">
-                      {rightAscension?.timestamp === markedTimestamp
+                      {displayedRightAscension
                         ? formatSiderealMeasurement(
-                            rightAscension,
+                            displayedRightAscension,
                             isDMSFormat,
                             {
                               hourFormat: true,
@@ -649,9 +699,9 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-declination-value">
-                      {declination?.timestamp === markedTimestamp
+                      {displayedDeclination
                         ? formatSiderealMeasurement(
-                            declination,
+                            displayedDeclination,
                             isDMSFormat,
                             {
                               hourFormat: false,
@@ -716,11 +766,15 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-altitude-value">
-                      {altitude?.timestamp === markedTimestamp
-                        ? formatSiderealMeasurement(altitude, isDMSFormat, {
-                            hourFormat: false,
-                            decimalPlaces,
-                          })
+                      {displayedAltitude
+                        ? formatSiderealMeasurement(
+                            displayedAltitude,
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
                         : "TBD"}
                     </td>
                   </tr>
@@ -739,11 +793,15 @@ function EcEqHzTranslationDisplay({
                       />
                     </td>
                     <td className="navigator-azimuth-value">
-                      {azimuth?.timestamp === markedTimestamp
-                        ? formatSiderealMeasurement(azimuth, isDMSFormat, {
-                            hourFormat: false,
-                            decimalPlaces,
-                          })
+                      {displayedAzimuth
+                        ? formatSiderealMeasurement(
+                            displayedAzimuth,
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
                         : "TBD"}
                     </td>
                   </tr>

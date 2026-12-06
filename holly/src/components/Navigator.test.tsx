@@ -202,12 +202,65 @@ describe("Navigator", () => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
     });
 
+    const altitudeInput = screen.getByLabelText("Altitude (degrees)");
+    fireEvent.change(altitudeInput, { target: { value: "36.5" } });
+    expect(
+      document.querySelector(".navigator-altitude-value"),
+    ).toHaveTextContent(`36°30'00.00"`);
+
+    fireEvent.change(altitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-altitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(altitudeInput, { target: { value: "35" } });
+
+    const azimuthInput = screen.getByLabelText("Azimuth (degrees)");
+    fireEvent.change(azimuthInput, { target: { value: "121.25" } });
+    expect(
+      document.querySelector(".navigator-azimuth-value"),
+    ).toHaveTextContent(`121°15'00.00"`);
+
+    fireEvent.change(azimuthInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-azimuth-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(azimuthInput, { target: { value: "120" } });
+
     fireEvent.change(screen.getByLabelText("ecliptic_latitude (degrees)"), {
       target: { value: "12" },
     });
     fireEvent.change(screen.getByLabelText("ecliptic_longitude (degrees)"), {
       target: { value: "123" },
     });
+
+    const eclipticLatitudeInput = screen.getByLabelText(
+      "ecliptic_latitude (degrees)",
+    );
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "12.5" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-latitude-value"),
+    ).toHaveTextContent(`12°30'00.00"`);
+
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-latitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "12" } });
+
+    const eclipticLongitudeInput = screen.getByLabelText(
+      "ecliptic_longitude (degrees)",
+    );
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "123.5" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-longitude-value"),
+    ).toHaveTextContent(`123°30'00.00"`);
+
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-longitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "123" } });
+
     fireEvent.click(
       screen.getAllByRole("button", { name: "To equatorial" })[0],
     );
@@ -225,6 +278,32 @@ describe("Navigator", () => {
       expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(12);
       expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(123);
     });
+
+    const rightAscensionInput = screen.getByLabelText(
+      "Right ascension (hours)",
+    );
+    fireEvent.change(rightAscensionInput, { target: { value: "13.25" } });
+    expect(
+      document.querySelector(".navigator-right-ascension-value"),
+    ).toHaveTextContent("13:15:00.00 h:m:s");
+
+    fireEvent.change(rightAscensionInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-right-ascension-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(rightAscensionInput, { target: { value: "12" } });
+
+    const declinationInput = screen.getByLabelText("Declination (degrees)");
+    fireEvent.change(declinationInput, { target: { value: "123.5" } });
+    expect(
+      document.querySelector(".navigator-declination-value"),
+    ).toHaveTextContent(`123°30'00.00"`);
+
+    fireEvent.change(declinationInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-declination-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(declinationInput, { target: { value: "123" } });
 
     fireEvent.change(screen.getByLabelText("Altitude (degrees)"), {
       target: { value: "35" },
