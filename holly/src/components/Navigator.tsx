@@ -587,6 +587,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="ecliptic_latitude (degrees)"
                         type="number"
+                        min="-90"
+                        max="90"
                         step="any"
                         value={eclipticLatitudeInput}
                         onChange={(event) =>
@@ -614,6 +616,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="ecliptic_longitude (degrees)"
                         type="number"
+                        min="0"
+                        max="360"
                         step="any"
                         value={eclipticLongitudeInput}
                         onChange={(event) =>
@@ -664,6 +668,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="Right ascension (hours)"
                         type="number"
+                        min="0"
+                        max="24"
                         step="any"
                         value={rightAscensionInput}
                         onChange={(event) =>
@@ -691,6 +697,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="Declination (degrees)"
                         type="number"
+                        min="-90"
+                        max="90"
                         step="any"
                         value={declinationInput}
                         onChange={(event) =>
@@ -758,6 +766,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="Altitude (degrees)"
                         type="number"
+                        min="-90"
+                        max="90"
                         step="any"
                         value={altitudeInput}
                         onChange={(event) =>
@@ -785,6 +795,8 @@ function EcEqHzTranslationDisplay({
                         className="navigator-location-input"
                         aria-label="Azimuth (degrees)"
                         type="number"
+                        min="0"
+                        max="360"
                         step="any"
                         value={azimuthInput}
                         onChange={(event) =>
@@ -1429,7 +1441,65 @@ async function fetchEc2Eq(
       return null;
     }
 
-    return values.map(Number);
+    const coordinates = values.map(Number);
+    for (let index = 0; index < coordinates.length; index += 1) {
+      if (
+        coordinateNames[index] === "right_ascension" &&
+        (coordinates[index] < 0 || coordinates[index] > 24)
+      ) {
+        setTranslationError(
+          "Right ascension must be between 0 and 24 hours.",
+        );
+        return null;
+      }
+      if (
+        coordinateNames[index] === "declination" &&
+        (coordinates[index] < -90 || coordinates[index] > 90)
+      ) {
+        setTranslationError(
+          "Declination must be between -90 and 90 degrees.",
+        );
+        return null;
+      }
+      if (
+        coordinateNames[index] === "ecliptic_latitude" &&
+        (coordinates[index] < -90 || coordinates[index] > 90)
+      ) {
+        setTranslationError(
+          "Ecliptic latitude must be between -90 and 90 degrees.",
+        );
+        return null;
+      }
+      if (
+        coordinateNames[index] === "ecliptic_longitude" &&
+        (coordinates[index] < 0 || coordinates[index] > 360)
+      ) {
+        setTranslationError(
+          "Ecliptic longitude must be between 0 and 360 degrees.",
+        );
+        return null;
+      }
+      if (
+        coordinateNames[index] === "altitude" &&
+        (coordinates[index] < -90 || coordinates[index] > 90)
+      ) {
+        setTranslationError(
+          "Altitude must be between -90 and 90 degrees.",
+        );
+        return null;
+      }
+      if (
+        coordinateNames[index] === "azimuth" &&
+        (coordinates[index] < -360 || coordinates[index] > 360)
+      ) {
+        setTranslationError(
+          "Azimuth must be between -360 and 360 degrees.",
+        );
+        return null;
+      }
+    }
+
+    return coordinates;
   }
 
   function handleConvertEq2Ec(

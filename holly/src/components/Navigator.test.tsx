@@ -149,8 +149,43 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(0);
-    expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(90);
+    const initialRightAscensionInput = screen.getByLabelText(
+      "Right ascension (hours)",
+    );
+    expect(initialRightAscensionInput).toHaveValue(0);
+    expect(initialRightAscensionInput).toHaveAttribute("min", "0");
+    expect(initialRightAscensionInput).toHaveAttribute("max", "24");
+    const declinationInput = screen.getByLabelText("Declination (degrees)");
+    expect(declinationInput).toHaveValue(90);
+    expect(declinationInput).toHaveAttribute("min", "-90");
+    expect(declinationInput).toHaveAttribute("max", "90");
+
+    fireEvent.change(initialRightAscensionInput, {
+      target: { value: "25" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Right ascension must be between 0 and 24 hours.",
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
+    ).toBe(false);
+    fireEvent.change(initialRightAscensionInput, {
+      target: { value: "24" },
+    });
+    fireEvent.change(declinationInput, {
+      target: { value: "91" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Declination must be between -90 and 90 degrees.",
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
+    ).toBe(false);
+    fireEvent.change(declinationInput, {
+      target: { value: "90" },
+    });
 
     expect(fetchMock.mock.calls.some(([url]) => url === "/api/ec2eq")).toBe(
       false,
@@ -203,6 +238,8 @@ describe("Navigator", () => {
     });
 
     const altitudeInput = screen.getByLabelText("Altitude (degrees)");
+    expect(altitudeInput).toHaveAttribute("min", "-90");
+    expect(altitudeInput).toHaveAttribute("max", "90");
     fireEvent.change(altitudeInput, { target: { value: "36.5" } });
     expect(
       document.querySelector(".navigator-altitude-value"),
@@ -215,6 +252,8 @@ describe("Navigator", () => {
     fireEvent.change(altitudeInput, { target: { value: "35" } });
 
     const azimuthInput = screen.getByLabelText("Azimuth (degrees)");
+    expect(azimuthInput).toHaveAttribute("min", "0");
+    expect(azimuthInput).toHaveAttribute("max", "360");
     fireEvent.change(azimuthInput, { target: { value: "121.25" } });
     expect(
       document.querySelector(".navigator-azimuth-value"),
@@ -236,6 +275,8 @@ describe("Navigator", () => {
     const eclipticLatitudeInput = screen.getByLabelText(
       "ecliptic_latitude (degrees)",
     );
+    expect(eclipticLatitudeInput).toHaveAttribute("min", "-90");
+    expect(eclipticLatitudeInput).toHaveAttribute("max", "90");
     fireEvent.change(eclipticLatitudeInput, { target: { value: "12.5" } });
     expect(
       document.querySelector(".navigator-ecliptic-latitude-value"),
@@ -250,6 +291,8 @@ describe("Navigator", () => {
     const eclipticLongitudeInput = screen.getByLabelText(
       "ecliptic_longitude (degrees)",
     );
+    expect(eclipticLongitudeInput).toHaveAttribute("min", "0");
+    expect(eclipticLongitudeInput).toHaveAttribute("max", "360");
     fireEvent.change(eclipticLongitudeInput, { target: { value: "123.5" } });
     expect(
       document.querySelector(".navigator-ecliptic-longitude-value"),
@@ -293,7 +336,6 @@ describe("Navigator", () => {
     ).toHaveTextContent("TBD");
     fireEvent.change(rightAscensionInput, { target: { value: "12" } });
 
-    const declinationInput = screen.getByLabelText("Declination (degrees)");
     fireEvent.change(declinationInput, { target: { value: "123.5" } });
     expect(
       document.querySelector(".navigator-declination-value"),
