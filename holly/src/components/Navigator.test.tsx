@@ -171,6 +171,12 @@ describe("Navigator", () => {
         right_ascension: { value: 7.5, units: "hours" },
         declination: { value: -10, units: "degrees" },
       });
+      expect(
+        screen.getByLabelText("ecliptic_latitude (degrees)"),
+      ).toHaveValue(7.5);
+      expect(
+        screen.getByLabelText("ecliptic_longitude (degrees)"),
+      ).toHaveValue(-10);
     });
 
     const observerInputs = document.querySelectorAll<HTMLInputElement>(
@@ -192,6 +198,8 @@ describe("Navigator", () => {
       expect(document.querySelector(".navigator-altitude-value")).toHaveTextContent(
         "35°00'00.00",
       );
+      expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
     });
 
     fireEvent.change(screen.getByLabelText("ecliptic_latitude (degrees)"), {
@@ -214,6 +222,8 @@ describe("Navigator", () => {
       expect(
         document.querySelector(".navigator-right-ascension-value"),
       ).toHaveTextContent("12:00:00.00 h:m:s");
+      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(12);
+      expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(123);
     });
 
     fireEvent.change(screen.getByLabelText("Altitude (degrees)"), {
@@ -235,6 +245,10 @@ describe("Navigator", () => {
         "observer latitude": { value: 40, units: "degrees" },
         "observer longitude": { value: -74, units: "degrees" },
       });
+      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(
+        7.5,
+      );
+      expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(-10);
     });
   });
 

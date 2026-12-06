@@ -492,6 +492,42 @@ function EcEqHzTranslationDisplay({
   const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
 
+  useEffect(() => {
+    if (rightAscension?.timestamp === markedTimestamp) {
+      setRightAscensionInput(String(rightAscension.value));
+    }
+  }, [markedTimestamp, rightAscension]);
+
+  useEffect(() => {
+    if (declination?.timestamp === markedTimestamp) {
+      setDeclinationInput(String(declination.value));
+    }
+  }, [declination, markedTimestamp]);
+
+  useEffect(() => {
+    if (eclipticLatitude?.timestamp === markedTimestamp) {
+      setEclipticLatitudeInput(String(eclipticLatitude.value));
+    }
+  }, [eclipticLatitude, markedTimestamp]);
+
+  useEffect(() => {
+    if (eclipticLongitude?.timestamp === markedTimestamp) {
+      setEclipticLongitudeInput(String(eclipticLongitude.value));
+    }
+  }, [eclipticLongitude, markedTimestamp]);
+
+  useEffect(() => {
+    if (altitude?.timestamp === markedTimestamp) {
+      setAltitudeInput(String(altitude.value));
+    }
+  }, [altitude, markedTimestamp]);
+
+  useEffect(() => {
+    if (azimuth?.timestamp === markedTimestamp) {
+      setAzimuthInput(String(azimuth.value));
+    }
+  }, [azimuth, markedTimestamp]);
+
   return (
     <>
       <div className="navigator-translation-display">
