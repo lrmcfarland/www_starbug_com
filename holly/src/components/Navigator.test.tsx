@@ -152,11 +152,11 @@ describe("Navigator", () => {
     const initialRightAscensionInput = screen.getByLabelText(
       "Right ascension (hours)",
     );
-    expect(initialRightAscensionInput).toHaveValue(0);
+    expect(initialRightAscensionInput).toHaveValue(2.5303);
     expect(initialRightAscensionInput).toHaveAttribute("min", "0");
     expect(initialRightAscensionInput).toHaveAttribute("max", "24");
     const declinationInput = screen.getByLabelText("Declination (degrees)");
-    expect(declinationInput).toHaveValue(90);
+    expect(declinationInput).toHaveValue(89.2641);
     expect(declinationInput).toHaveAttribute("min", "-90");
     expect(declinationInput).toHaveAttribute("max", "90");
 
@@ -214,11 +214,14 @@ describe("Navigator", () => {
       ).toHaveValue(-10);
     });
 
-    const observerInputs = document.querySelectorAll<HTMLInputElement>(
-      ".navigator-location-input",
-    );
-    fireEvent.change(observerInputs[0], { target: { value: "40" } });
-    fireEvent.change(observerInputs[1], { target: { value: "-74" } });
+    const observerLatitudeInput = screen.getByLabelText("Latitude");
+    const observerLongitudeInput = screen.getByLabelText("Longitude");
+    expect(observerLatitudeInput).toHaveAttribute("min", "-90");
+    expect(observerLatitudeInput).toHaveAttribute("max", "90");
+    expect(observerLongitudeInput).toHaveAttribute("min", "-180");
+    expect(observerLongitudeInput).toHaveAttribute("max", "180");
+    fireEvent.change(observerLatitudeInput, { target: { value: "40" } });
+    fireEvent.change(observerLongitudeInput, { target: { value: "-74" } });
     fireEvent.click(
       screen.getByRole("button", { name: "To horizontal" }),
     );
@@ -432,7 +435,7 @@ describe("Navigator", () => {
       units: "degrees",
     });
 
-    fireEvent.change(screen.getByLabelText("Observer Longitude"), {
+    fireEvent.change(screen.getByLabelText("Longitude"), {
       target: { value: "-122.4194" },
     });
 
@@ -453,7 +456,7 @@ describe("Navigator", () => {
     );
     await waitFor(() => {
       expect(
-        screen.getByLabelText("Observer Longitude"),
+        screen.getByLabelText("Longitude"),
       ).toHaveValue(122.4194);
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
     });

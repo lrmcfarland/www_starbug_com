@@ -285,9 +285,14 @@ function ObserverLocationDisplay({
                 </td>
               </tr>
               <tr>
-                <th scope="row">Observer Latitude</th>
+                <th scope="row">
+                  <label htmlFor="navigator-observer-latitude">
+                    Latitude
+                  </label>
+                </th>
                 <td>
                   <input
+                    id="navigator-observer-latitude"
                     className="navigator-location-input"
                     type="number"
                     min="-90"
@@ -305,7 +310,7 @@ function ObserverLocationDisplay({
               <tr>
                 <th scope="row">
                   <label htmlFor="navigator-observer-longitude">
-                    Observer Longitude
+                    Longitude
                   </label>
                 </th>
                 <td>
@@ -663,7 +668,6 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Convert</th>
                     <td>
                       <button
                         type="button"
@@ -685,6 +689,21 @@ function EcEqHzTranslationDisplay({
               <legend>Equatorial coordinates</legend>
               <table className="navigator-translation-table">
                 <tbody>
+                  <tr>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onConvertEquatorialToEcliptic(
+                            rightAscensionInput,
+                            declinationInput,
+                          )
+                        }
+                      >
+                        To ecliptic
+                      </button>
+                    </td>
+                  </tr>
                   <tr>
                     <th scope="row">Right ascension</th>
                     <td>
@@ -744,20 +763,6 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Convert</th>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onConvertEquatorialToEcliptic(
-                            rightAscensionInput,
-                            declinationInput,
-                          )
-                        }
-                      >
-                        To ecliptic
-                      </button>
-                    </td>
                     <td>
                       <button
                         type="button"
@@ -777,12 +782,38 @@ function EcEqHzTranslationDisplay({
             </fieldset>
             <fieldset>
               <legend>Horizontal coordinates</legend>
-              <p>
-                Observer: {observerLatitude || "not set"}° latitude,{" "}
-                {observerLongitude || "not set"}° longitude
-              </p>
               <table className="navigator-translation-table">
                 <tbody>
+                  <tr>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onConvertHorizontalToEquatorial(
+                            altitudeInput,
+                            azimuthInput,
+                          )
+                        }
+                      >
+                        To equatorial
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>Observer</th>
+                  </tr>
+                  <tr>
+                    <th>Latitude</th>
+                    <td>
+                      {observerLatitude || "not set"}°
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>Longitude</th>
+                    <td>
+                      {observerLongitude || "not set"}°
+                    </td>
+                  </tr>
                   <tr>
                     <th scope="row">Altitude</th>
                     <td>
@@ -839,22 +870,6 @@ function EcEqHzTranslationDisplay({
                             },
                           )
                         : "TBD"}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Convert</th>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onConvertHorizontalToEquatorial(
-                            altitudeInput,
-                            azimuthInput,
-                          )
-                        }
-                      >
-                        To equatorial
-                      </button>
                     </td>
                   </tr>
                 </tbody>
