@@ -20,6 +20,18 @@ type TimezoneGroup = {
 type Measurement = { value: number; units: string };
 type TimestampedMeasurement = Measurement & { timestamp: number };
 
+function normalizeAzimuth(value: number): number {
+  return ((value % 360) + 360) % 360;
+}
+
+function convertSouthAzimuthToNorth(value: number): number {
+  return normalizeAzimuth(value + 180);
+}
+
+function convertNorthAzimuthToSouth(value: number): number {
+  return normalizeAzimuth(value + 180);
+}
+
 function isTimezoneGroups(value: unknown): value is TimezoneGroup[] {
   return (
     Array.isArray(value) &&
@@ -465,6 +477,7 @@ type EcEqHzTranslationDisplayProps = {
   azimuth: TimestampedMeasurement | null;
   decimalPlaces: number;
   isDMSFormat: boolean;
+  isAzimuthSouth: boolean;
 };
 
 function EcEqHzTranslationDisplay({
@@ -483,6 +496,7 @@ function EcEqHzTranslationDisplay({
   azimuth,
   decimalPlaces,
   isDMSFormat,
+  isAzimuthSouth,
 }: EcEqHzTranslationDisplayProps) {
   const [rightAscensionInput, setRightAscensionInput] = useState("0");
   const [declinationInput, setDeclinationInput] = useState("90");
@@ -566,9 +580,15 @@ function EcEqHzTranslationDisplay({
 
   useEffect(() => {
     if (azimuth?.timestamp === markedTimestamp) {
-      setAzimuthInput(String(azimuth.value));
+      setAzimuthInput(
+        String(
+          isAzimuthSouth
+            ? azimuth.value
+            : convertSouthAzimuthToNorth(azimuth.value),
+        ),
+      );
     }
-  }, [azimuth, markedTimestamp]);
+  }, [azimuth, markedTimestamp, isAzimuthSouth]);
 
   return (
     <>
@@ -848,6 +868,8 @@ type OptionsDisplayProps = {
   onDecimalPlacesChange: (decimalPlaces: number) => void;
   isDMSFormat: boolean;
   onDMSFormatChange: (isDMSFormat: boolean) => void;
+  isAzimuthSouth: boolean;
+  onAzimuthSouthChange: (isAzimuthSouth: boolean) => void;
 };
 
 function OptionsDisplay({
@@ -855,6 +877,8 @@ function OptionsDisplay({
   onDecimalPlacesChange,
   isDMSFormat,
   onDMSFormatChange,
+  isAzimuthSouth,
+  onAzimuthSouthChange,
 }: OptionsDisplayProps) {
   return (
     <>
@@ -891,6 +915,21 @@ function OptionsDisplay({
                     checked={isDMSFormat}
                     onChange={(event) =>
                       onDMSFormatChange(event.currentTarget.checked)
+                    }
+                  />
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <label htmlFor="azimuthSouthToggle">Azimuth South</label>
+                </th>
+                <td>
+                  <input
+                    id="azimuthSouthToggle"
+                    type="checkbox"
+                    checked={isAzimuthSouth}
+                    onChange={(event) =>
+                      onAzimuthSouthChange(event.currentTarget.checked)
                     }
                   />
                 </td>
@@ -951,6 +990,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [decimalPlaces, setDecimalPlaces] = useState<number>(2);
 
   const [isDMSFormat, setIsDMSFormat] = useState<boolean>(true);
+  const [isAzimuthSouth, setIsAzimuthSouth] = useState<boolean>(true);
 
   useEffect(() => {
     getIANAtimezones();
@@ -1564,11 +1604,14 @@ async function fetchEc2Eq(
       ["observer latitude", "observer longitude"],
     );
     if (!coordinates || !observerCoordinates) return;
+    const azimuthForApi = isAzimuthSouth
+      ? coordinates[1]
+      : convertNorthAzimuthToSouth(coordinates[1]);
     setTranslationError(null);
     void fetchHorizontalToEquatorial(
       markedTime,
       coordinates[0],
-      coordinates[1],
+      azimuthForApi,
       observerCoordinates[0],
       observerCoordinates[1],
     );
@@ -1647,6 +1690,7 @@ async function fetchEc2Eq(
           azimuth={azimuth}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
+          isAzimuthSouth={isAzimuthSouth}
         />
       </div>
       <div className="starbug-card">
@@ -1655,6 +1699,8 @@ async function fetchEc2Eq(
           onDecimalPlacesChange={setDecimalPlaces}
           isDMSFormat={isDMSFormat}
           onDMSFormatChange={setIsDMSFormat}
+          isAzimuthSouth={isAzimuthSouth}
+          onAzimuthSouthChange={setIsAzimuthSouth}
         />
       </div>
     </div>

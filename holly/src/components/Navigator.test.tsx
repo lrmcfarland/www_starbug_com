@@ -237,6 +237,13 @@ describe("Navigator", () => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
     });
 
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Azimuth South" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
+    });
+
     const altitudeInput = screen.getByLabelText("Altitude (degrees)");
     expect(altitudeInput).toHaveAttribute("min", "-90");
     expect(altitudeInput).toHaveAttribute("max", "90");
@@ -351,7 +358,7 @@ describe("Navigator", () => {
       target: { value: "35" },
     });
     fireEvent.change(screen.getByLabelText("Azimuth (degrees)"), {
-      target: { value: "120" },
+      target: { value: "300" },
     });
     fireEvent.click(
       screen.getAllByRole("button", { name: "To equatorial" })[1],
