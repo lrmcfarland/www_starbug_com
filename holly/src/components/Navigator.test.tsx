@@ -432,7 +432,7 @@ describe("Navigator", () => {
       units: "degrees",
     });
 
-    fireEvent.change(screen.getByLabelText(/Observer Longitude/), {
+    fireEvent.change(screen.getByLabelText("Observer Longitude"), {
       target: { value: "-122.4194" },
     });
 
@@ -441,6 +441,25 @@ describe("Navigator", () => {
     });
     expect(
       JSON.parse(String(lmstCalls()[1][1]?.body))["observer longitude"],
+    ).toEqual({
+      value: -122.4194,
+      units: "degrees",
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Observer Longitude Positive West",
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("Observer Longitude"),
+      ).toHaveValue(122.4194);
+      expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
+    });
+    const latestLmstCall = lmstCalls()[lmstCalls().length - 1];
+    expect(
+      JSON.parse(String(latestLmstCall[1]?.body))["observer longitude"],
     ).toEqual({
       value: -122.4194,
       units: "degrees",

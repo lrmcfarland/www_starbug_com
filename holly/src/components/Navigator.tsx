@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import DatePicker from "react-datepicker";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import "react-datepicker/dist/react-datepicker.css";
@@ -30,6 +30,10 @@ function convertSouthAzimuthToNorth(value: number): number {
 
 function convertNorthAzimuthToSouth(value: number): number {
   return normalizeAzimuth(value + 180);
+}
+
+function convertLongitudeToBackendWest(value: number, isLongitudeWest: boolean): number {
+  return isLongitudeWest ? value : -value;
 }
 
 function isTimezoneGroups(value: unknown): value is TimezoneGroup[] {
@@ -498,8 +502,8 @@ function EcEqHzTranslationDisplay({
   isDMSFormat,
   isAzimuthSouth,
 }: EcEqHzTranslationDisplayProps) {
-  const [rightAscensionInput, setRightAscensionInput] = useState("0");
-  const [declinationInput, setDeclinationInput] = useState("90");
+  const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
+  const [declinationInput, setDeclinationInput] = useState("89.2641");
   const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("0");
   const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("0");
   const [altitudeInput, setAltitudeInput] = useState("0");
@@ -870,6 +874,8 @@ type OptionsDisplayProps = {
   onDMSFormatChange: (isDMSFormat: boolean) => void;
   isAzimuthSouth: boolean;
   onAzimuthSouthChange: (isAzimuthSouth: boolean) => void;
+  isLongitudeWest: boolean;
+  onLongitudeWestChange: (isLongitudeWest: boolean) => void;
 };
 
 function OptionsDisplay({
@@ -879,6 +885,8 @@ function OptionsDisplay({
   onDMSFormatChange,
   isAzimuthSouth,
   onAzimuthSouthChange,
+  isLongitudeWest,
+  onLongitudeWestChange,
 }: OptionsDisplayProps) {
   return (
     <>
@@ -930,6 +938,23 @@ function OptionsDisplay({
                     checked={isAzimuthSouth}
                     onChange={(event) =>
                       onAzimuthSouthChange(event.currentTarget.checked)
+                    }
+                  />
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <label htmlFor="longitudeWestToggle">
+                    Observer Longitude Positive West
+                  </label>
+                </th>
+                <td>
+                  <input
+                    id="longitudeWestToggle"
+                    type="checkbox"
+                    checked={isLongitudeWest}
+                    onChange={(event) =>
+                      onLongitudeWestChange(event.currentTarget.checked)
                     }
                   />
                 </td>
@@ -991,6 +1016,8 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
 
   const [isDMSFormat, setIsDMSFormat] = useState<boolean>(true);
   const [isAzimuthSouth, setIsAzimuthSouth] = useState<boolean>(true);
+  const [isLongitudeWest, setIsLongitudeWest] = useState<boolean>(true);
+  const previousIsLongitudeWest = useRef(isLongitudeWest);
 
   useEffect(() => {
     getIANAtimezones();
@@ -1008,21 +1035,36 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   }, [markedTime]);
 
   useEffect(() => {
+    if (previousIsLongitudeWest.current !== isLongitudeWest) {
+      previousIsLongitudeWest.current = isLongitudeWest;
+      setObserverLongitude((currentLongitude) => {
+        if (currentLongitude.trim() === "") return currentLongitude;
+        const value = Number(currentLongitude);
+        return Number.isFinite(value) ? String(-value) : currentLongitude;
+      });
+    }
+  }, [isLongitudeWest]);
+
+  useEffect(() => {
     let isCurrentRequest = true;
+    const backendLongitude = convertLongitudeToBackendWest(
+      Number(observerLongitude || 0),
+      isLongitudeWest,
+    );
     void fetchLMST(
       markedTime,
-      Number(observerLongitude || 0),
+      backendLongitude,
       () => isCurrentRequest,
     );
     void fetchLAST(
       markedTime,
-      Number(observerLongitude || 0),
+      backendLongitude,
       () => isCurrentRequest,
     );
     return () => {
       isCurrentRequest = false;
     };
-  }, [markedTime, observerLongitude]);
+  }, [markedTime, observerLongitude, isLongitudeWest]);
 
   function handleTimezoneChange(timezone: string) {
     setCurrentTimezone(timezone);
@@ -1581,13 +1623,17 @@ async function fetchEc2Eq(
       ["observer latitude", "observer longitude"],
     );
     if (!coordinates || !observerCoordinates) return;
+    const observerLongitudeForApi = convertLongitudeToBackendWest(
+      observerCoordinates[1],
+      isLongitudeWest,
+    );
     setTranslationError(null);
     void fetchEquatorialToHorizontal(
       markedTime,
       coordinates[0],
       coordinates[1],
       observerCoordinates[0],
-      observerCoordinates[1],
+      observerLongitudeForApi,
     );
   }
 
@@ -1604,6 +1650,10 @@ async function fetchEc2Eq(
       ["observer latitude", "observer longitude"],
     );
     if (!coordinates || !observerCoordinates) return;
+    const observerLongitudeForApi = convertLongitudeToBackendWest(
+      observerCoordinates[1],
+      isLongitudeWest,
+    );
     const azimuthForApi = isAzimuthSouth
       ? coordinates[1]
       : convertNorthAzimuthToSouth(coordinates[1]);
@@ -1613,7 +1663,7 @@ async function fetchEc2Eq(
       coordinates[0],
       azimuthForApi,
       observerCoordinates[0],
-      observerCoordinates[1],
+      observerLongitudeForApi,
     );
   }
 
@@ -1701,6 +1751,8 @@ async function fetchEc2Eq(
           onDMSFormatChange={setIsDMSFormat}
           isAzimuthSouth={isAzimuthSouth}
           onAzimuthSouthChange={setIsAzimuthSouth}
+          isLongitudeWest={isLongitudeWest}
+          onLongitudeWestChange={setIsLongitudeWest}
         />
       </div>
     </div>
