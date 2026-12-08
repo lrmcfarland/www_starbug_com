@@ -8,8 +8,23 @@ vi.mock("primereact/api", () => ({
 
 // Mock primereact/cascadeselect
 vi.mock("primereact/cascadeselect", () => ({
-  CascadeSelect: ({ value, onChange, options }: any) =>
-    React.createElement(
+  CascadeSelect: ({ value, onChange, options }: any) => {
+    const createOptions = (items: any[]): React.ReactNode[] =>
+      items.flatMap((item) =>
+        item.zones
+          ? createOptions(item.zones)
+          : item.code
+            ? [
+                React.createElement(
+                  "option",
+                  { key: item.code, value: item.code },
+                  item.city,
+                ),
+              ]
+            : [],
+      );
+
+    return React.createElement(
       "select",
       {
         value,
@@ -18,12 +33,9 @@ vi.mock("primereact/cascadeselect", () => ({
         },
         "data-testid": "timezone-cascade-select",
       },
-      options && options.flatMap((group: any) =>
-        (group.zones || []).map((city: any) =>
-          React.createElement("option", { key: city.code, value: city.code }, city.city),
-        ),
-      ),
-    ),
+      options && options.flatMap((group: any) => createOptions(group.zones || [])),
+    );
+  },
 }));
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -113,7 +125,277 @@ describe("Navigator", () => {
     expect(JSON.parse(eraCall[1].body).datetime).toBeTruthy();
   });
 
-  it("posts longitude to LMST and refreshes LMST when longitude changes", async () => {
+  it("converts between equatorial, ecliptic, and horizontal coordinates on request", async () => {
+    const responses: Record<string, unknown> = {
+      "/api/timezones": [],
+      "/api/julian_day": { julian_day: { value: 2461311.5, units: "days" } },
+      "/api/gmst": { gmst: { value: 1.5, units: "hours" } },
+      "/api/gast": { gast: { value: 1.6, units: "hours" } },
+      "/api/era": { era: { value: 1.2, units: "degrees" } },
+      "/api/lmst": { lmst: { value: 1.5, units: "hours" } },
+      "/api/last": { last: { value: 1.7, units: "hours" } },
+      "/api/ec2eq": {
+        right_ascension: { value: 12, units: "hours" },
+        declination: { value: 123, units: "degrees" },
+      },
+      "/api/eq2ec": {
+        ecliptic_latitude: { value: 7.5, units: "degrees" },
+        ecliptic_longitude: { value: -10, units: "degrees" },
+      },
+      "/api/eq2hz": {
+        altitude: { value: 35, units: "degrees" },
+        azimuth: { value: 120, units: "degrees" },
+      },
+      "/api/hz2eq": {
+        right_ascension: { value: 7.5, units: "hours" },
+        declination: { value: -10, units: "degrees" },
+      },
+    };
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => responses[url] ?? {},
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    const initialRightAscensionInput = screen.getByLabelText(
+      "Right ascension (hours)",
+    );
+    expect(initialRightAscensionInput).toHaveValue(2.5303);
+    expect(initialRightAscensionInput).toHaveAttribute("min", "0");
+    expect(initialRightAscensionInput).toHaveAttribute("max", "24");
+    const declinationInput = screen.getByLabelText("Declination (degrees)");
+    expect(declinationInput).toHaveValue(89.2641);
+    expect(declinationInput).toHaveAttribute("min", "-90");
+    expect(declinationInput).toHaveAttribute("max", "90");
+
+    fireEvent.change(initialRightAscensionInput, {
+      target: { value: "25" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Right ascension must be between 0 and 24 hours.",
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
+    ).toBe(false);
+    fireEvent.change(initialRightAscensionInput, {
+      target: { value: "24" },
+    });
+    fireEvent.change(declinationInput, {
+      target: { value: "91" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Declination must be between -90 and 90 degrees.",
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
+    ).toBe(false);
+    fireEvent.change(declinationInput, {
+      target: { value: "90" },
+    });
+
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/ec2eq")).toBe(
+      false,
+    );
+
+    fireEvent.change(screen.getByLabelText("Right ascension (hours)"), {
+      target: { value: "7.5" },
+    });
+    fireEvent.change(screen.getByLabelText("Declination (degrees)"), {
+      target: { value: "-10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "To ecliptic" }));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/eq2ec");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        right_ascension: { value: 7.5, units: "hours" },
+        declination: { value: -10, units: "degrees" },
+      });
+      expect(
+        screen.getByLabelText("ecliptic_latitude (degrees)"),
+      ).toHaveValue(7.5);
+      expect(
+        screen.getByLabelText("ecliptic_longitude (degrees)"),
+      ).toHaveValue(-10);
+    });
+
+    const observerLatitudeInput = screen.getByLabelText("Latitude");
+    const observerLongitudeInput = screen.getByLabelText("Longitude");
+    expect(observerLatitudeInput).toHaveAttribute("min", "-90");
+    expect(observerLatitudeInput).toHaveAttribute("max", "90");
+    expect(observerLongitudeInput).toHaveAttribute("min", "-180");
+    expect(observerLongitudeInput).toHaveAttribute("max", "180");
+    fireEvent.change(observerLatitudeInput, { target: { value: "40" } });
+    fireEvent.change(observerLongitudeInput, { target: { value: "-74" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "To horizontal" }),
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/eq2hz");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        "observer latitude": { value: 40, units: "degrees" },
+        "observer longitude": { value: -74, units: "degrees" },
+      });
+      expect(document.querySelector(".navigator-altitude-value")).toHaveTextContent(
+        "35°00'00.00",
+      );
+      expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Azimuth South" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
+    });
+
+    const altitudeInput = screen.getByLabelText("Altitude (degrees)");
+    expect(altitudeInput).toHaveAttribute("min", "-90");
+    expect(altitudeInput).toHaveAttribute("max", "90");
+    fireEvent.change(altitudeInput, { target: { value: "36.5" } });
+    expect(
+      document.querySelector(".navigator-altitude-value"),
+    ).toHaveTextContent(`36°30'00.00"`);
+
+    fireEvent.change(altitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-altitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(altitudeInput, { target: { value: "35" } });
+
+    const azimuthInput = screen.getByLabelText("Azimuth (degrees)");
+    expect(azimuthInput).toHaveAttribute("min", "0");
+    expect(azimuthInput).toHaveAttribute("max", "360");
+    fireEvent.change(azimuthInput, { target: { value: "121.25" } });
+    expect(
+      document.querySelector(".navigator-azimuth-value"),
+    ).toHaveTextContent(`121°15'00.00"`);
+
+    fireEvent.change(azimuthInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-azimuth-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(azimuthInput, { target: { value: "120" } });
+
+    fireEvent.change(screen.getByLabelText("ecliptic_latitude (degrees)"), {
+      target: { value: "12" },
+    });
+    fireEvent.change(screen.getByLabelText("ecliptic_longitude (degrees)"), {
+      target: { value: "123" },
+    });
+
+    const eclipticLatitudeInput = screen.getByLabelText(
+      "ecliptic_latitude (degrees)",
+    );
+    expect(eclipticLatitudeInput).toHaveAttribute("min", "-90");
+    expect(eclipticLatitudeInput).toHaveAttribute("max", "90");
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "12.5" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-latitude-value"),
+    ).toHaveTextContent(`12°30'00.00"`);
+
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-latitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(eclipticLatitudeInput, { target: { value: "12" } });
+
+    const eclipticLongitudeInput = screen.getByLabelText(
+      "ecliptic_longitude (degrees)",
+    );
+    expect(eclipticLongitudeInput).toHaveAttribute("min", "0");
+    expect(eclipticLongitudeInput).toHaveAttribute("max", "360");
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "123.5" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-longitude-value"),
+    ).toHaveTextContent(`123°30'00.00"`);
+
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-ecliptic-longitude-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(eclipticLongitudeInput, { target: { value: "123" } });
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "To equatorial" })[0],
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/ec2eq");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        ecliptic_latitude: { value: 12, units: "degrees" },
+        ecliptic_longitude: { value: 123, units: "degrees" },
+      });
+      expect(
+        document.querySelector(".navigator-right-ascension-value"),
+      ).toHaveTextContent("12:00:00.00 h:m:s");
+      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(12);
+      expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(123);
+    });
+
+    const rightAscensionInput = screen.getByLabelText(
+      "Right ascension (hours)",
+    );
+    fireEvent.change(rightAscensionInput, { target: { value: "13.25" } });
+    expect(
+      document.querySelector(".navigator-right-ascension-value"),
+    ).toHaveTextContent("13:15:00.00 h:m:s");
+
+    fireEvent.change(rightAscensionInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-right-ascension-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(rightAscensionInput, { target: { value: "12" } });
+
+    fireEvent.change(declinationInput, { target: { value: "123.5" } });
+    expect(
+      document.querySelector(".navigator-declination-value"),
+    ).toHaveTextContent(`123°30'00.00"`);
+
+    fireEvent.change(declinationInput, { target: { value: "" } });
+    expect(
+      document.querySelector(".navigator-declination-value"),
+    ).toHaveTextContent("TBD");
+    fireEvent.change(declinationInput, { target: { value: "123" } });
+
+    fireEvent.change(screen.getByLabelText("Altitude (degrees)"), {
+      target: { value: "35" },
+    });
+    fireEvent.change(screen.getByLabelText("Azimuth (degrees)"), {
+      target: { value: "300" },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "To equatorial" })[1],
+    );
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => url === "/api/hz2eq");
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        altitude: { value: 35, units: "degrees" },
+        azimuth: { value: 120, units: "degrees" },
+        "observer latitude": { value: 40, units: "degrees" },
+        "observer longitude": { value: -74, units: "degrees" },
+      });
+      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(
+        7.5,
+      );
+      expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(-10);
+    });
+  });
+
+  it("posts observer longitude to LMST and refreshes LMST when observer longitude changes", async () => {
     const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
       if (url === "/api/timezones") {
         return Promise.resolve({ ok: true, json: async () => [] });
@@ -158,16 +440,45 @@ describe("Navigator", () => {
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/lmst")).toHaveLength(1);
     });
     const lmstCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/lmst");
-    expect(JSON.parse(String(lmstCalls()[0][1]?.body)).longitude).toBe(0);
+    expect(
+      JSON.parse(String(lmstCalls()[0][1]?.body))["observer longitude"],
+    ).toEqual({
+      value: 0,
+      units: "degrees",
+    });
 
-    fireEvent.change(screen.getByLabelText(/Longitude/), {
+    fireEvent.change(screen.getByLabelText("Longitude"), {
       target: { value: "-122.4194" },
     });
 
     await waitFor(() => {
       expect(lmstCalls()).toHaveLength(2);
     });
-    expect(JSON.parse(String(lmstCalls()[1][1]?.body)).longitude).toBe(-122.4194);
+    expect(
+      JSON.parse(String(lmstCalls()[1][1]?.body))["observer longitude"],
+    ).toEqual({
+      value: -122.4194,
+      units: "degrees",
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Observer Longitude Positive West",
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("Longitude"),
+      ).toHaveValue(122.4194);
+      expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
+    });
+    const latestLmstCall = lmstCalls()[lmstCalls().length - 1];
+    expect(
+      JSON.parse(String(latestLmstCall[1]?.body))["observer longitude"],
+    ).toEqual({
+      value: -122.4194,
+      units: "degrees",
+    });
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/gmst")).toHaveLength(1);
   });
 
@@ -361,8 +672,47 @@ describe("Navigator", () => {
           {
             zone: "America",
             zones: [
+              {
+                city: "Argentina",
+                zone: "Argentina",
+                zones: [
+                  { city: "Buenos_Aires", code: "America/Argentina/Buenos_Aires" },
+                  { city: "Catamarca", code: "America/Argentina/Catamarca" },
+                  { city: "Cordoba", code: "America/Argentina/Cordoba" },
+                ],
+              },
+              {
+                city: "Indiana",
+                zone: "Indiana",
+                zones: [
+                  { city: "Indianapolis", code: "America/Indiana/Indianapolis" },
+                  { city: "Knox", code: "America/Indiana/Knox" },
+                  { city: "Marengo", code: "America/Indiana/Marengo" },
+                  { city: "Petersburg", code: "America/Indiana/Petersburg" },
+                  { city: "Tell_City", code: "America/Indiana/Tell_City" },
+                  { city: "Vevay", code: "America/Indiana/Vevay" },
+                  { city: "Vincennes", code: "America/Indiana/Vincennes" },
+                  { city: "Winamac", code: "America/Indiana/Winamac" },
+                ],
+              },
+              {
+                city: "Kentucky",
+                zone: "Kentucky",
+                zones: [
+                  { city: "Louisville", code: "America/Kentucky/Louisville" },
+                  { city: "Monticello", code: "America/Kentucky/Monticello" },
+                ],
+              },
+              {
+                city: "North_Dakota",
+                zone: "North_Dakota",
+                zones: [
+                  { city: "Beulah", code: "America/North_Dakota/Beulah" },
+                  { city: "Center", code: "America/North_Dakota/Center" },
+                  { city: "New_Salem", code: "America/North_Dakota/New_Salem" },
+                ],
+              },
               { city: "New_York", code: "America/New_York" },
-              { city: "Los_Angeles", code: "America/Los_Angeles" },
             ],
           },
         ],
@@ -372,7 +722,15 @@ describe("Navigator", () => {
     render(<Navigator />);
 
     expect(await screen.findByRole("option", { name: "New_York" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Los_Angeles" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Buenos_Aires" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Indianapolis" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Winamac" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Louisville" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Monticello" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Beulah" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "New_Salem" })).toBeInTheDocument();
   });
 
   it("updates the marked time when the timezone changes", async () => {

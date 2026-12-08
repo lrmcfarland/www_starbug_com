@@ -234,6 +234,10 @@ select {
   font-weight: 500;
 }
 
+.p-cascadeselect-item-active {
+  position: relative;
+}
+
 .navigator-timezone-select .p-cascadeselect-label {
   padding: 8px 16px;
   font-size: inherit;

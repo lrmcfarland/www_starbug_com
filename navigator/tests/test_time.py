@@ -4,14 +4,28 @@ import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pytest
 
+from navicomp import ValueWithUnits
 import navicomp.time
-from navicomp.transforms import dms_to_decimal
+from navicomp.transforms import dms_to_degrees
 
 
 class TestTimeZones:
+
+    @pytest.mark.parametrize(
+        ("timezone", "matches"),
+        [
+            ("America/Argentina/Buenos_Aires", True),
+            ("Etc/GMT+5", True),
+            ("UTC", True),
+            ("America//Buenos_Aires", False),
+            ("America/Argentina/", False),
+            ("America Buenos_Aires", False),
+        ],
+    )
+    def test_timezone_pattern(self, timezone: str, matches: bool):
+        assert bool(navicomp.time.timezone_pattern.fullmatch(timezone)) == matches
 
     def test_available_timezones(self):
         """Test timezones are grouped for a cascade selector."""
@@ -23,12 +37,15 @@ class TestTimeZones:
         assert tzones[0]["zones"][0]["code"] == "Africa/Abidjan"
 
         assert tzones[1]["zone"] == "America"
-        assert len(tzones[1]["zones"]) == 169
         assert tzones[1]["zones"][0]["city"] == "Adak"
         assert tzones[1]["zones"][0]["code"] == "America/Adak"
 
-        assert tzones[1]["zones"][88]["city"] == "Kentucky/Louisville"
-        assert tzones[1]["zones"][95]["city"] == "Louisville"
+        argentina = next(
+            zone for zone in tzones[1]["zones"] if zone["city"] == "Argentina"
+        )
+        assert argentina["zone"] == "Argentina"
+        assert argentina["zones"][0]["city"] == "Buenos_Aires"
+        assert argentina["zones"][0]["code"] == "America/Argentina/Buenos_Aires"
 
         assert tzones[14]["zone"] == "Other"
         assert len(tzones[14]["zones"]) == 45
@@ -74,45 +91,17 @@ class TestJulianDay:
             (datetime(333, 1, 27, 12, 0, tzinfo=ZoneInfo("UTC")), 1842713.0),
         ],
     )
-    def test_Julian_day_AA(self, a_datetime: datetime, expected: np.float64):
+    def test_Julian_day(self, a_datetime: datetime, expected: float):
         """Test Modified Julian Date calculation for various UTC datetimes.
 
         Astronomical Algorithms, 2nd Edition, Jean Meeus, 2009, p. 62
 
         Args:
             a_datetime (datetime): The input datetime in UTC.
-            expected (np.float64): The expected Modified Julian Date.
+            expected (float): The expected Modified Julian Date.
         """
-        result = navicomp.time.AstronomicalAlgorithms.Julian_day(a_datetime)
+        result = navicomp.time.Transforms.Julian_day(a_datetime)
         assert result["value"] == expected
-
-    @pytest.mark.parametrize(
-        ("a_datetime", "expected", "absolute_tolerance"),
-        [
-            (datetime(2026, 9, 26, 12, 0, tzinfo=ZoneInfo("UTC")), 2461310.0, 1e-10),
-            (
-                datetime(2024, 7, 10, 18, 12, 41, tzinfo=ZoneInfo("UTC")),
-                2460502.258808,
-                1e-6,
-            ),
-        ],
-    )
-    def test_Julian_day_USN(
-        self, a_datetime: datetime, expected: np.float64, absolute_tolerance: float
-    ):
-        """Test Modified Julian Date calculation for various datetimes.
-
-        US Naval Observatory data with Meeus' algorithm
-
-        https://aa.usno.navy.mil/data/JulianDate
-
-        Args:
-            a_datetime (datetime): The input datetime in UTC.
-            expected (np.float64): The expected Modified Julian Date.
-            absolute_tolerance (float): The absolute tolerance for the comparison.
-        """
-        result = navicomp.time.AstronomicalAlgorithms.Julian_day(a_datetime)
-        assert abs(result["value"] - expected) < absolute_tolerance
 
     @pytest.mark.parametrize(
         ("a_datetime", "expected"),
@@ -123,20 +112,163 @@ class TestJulianDay:
             ),  # Sputnik 1 launch, TODO different from AA p.61 2436116.31.
         ],
     )
-    def test_Julian_day_with_timezone(self, a_datetime: datetime, expected: np.float64):
+    def test_Julian_day_with_timezone(self, a_datetime: datetime, expected: float):
         """Test Modified Julian Date calculation for various non-UTC datetimes.
 
         Astronomical Algorithms, 2nd Edition, Jean Meeus, 2009, p. 62
 
         Args:
             a_datetime (datetime): The input datetime in UTC.
-            expected (np.float64): The expected Modified Julian Date.
+            expected (float): The expected Modified Julian Date.
         """
-        result = navicomp.time.AstronomicalAlgorithms.Julian_day(a_datetime)
+        result = navicomp.time.Transforms.Julian_day(a_datetime)
         assert result["value"] == expected
 
 
-class TestJulianDate:
+# ---------------
+# ----- IAU -----
+# ---------------
+
+
+class TestIAU:
+    """Test IAU algorithms."""
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 27.407),
+                1e-4,
+            ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 21.448),
+                1e-4,
+            ),  # google
+            (
+                datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 8.86),
+                1e-4,
+            ),  # google
+            (
+                datetime(2026, 11, 28, 10, 9, 45, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 8.853),
+                1e-4,
+            ),
+        ],
+    )
+    def test_obliquity_mean(
+        self, a_datetime: datetime, expected: str, absolute_tolerance: float
+    ):
+        """Test the mean obliquity of the ecliptic calculation.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected obliquity string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.IAU.obliquity_mean(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(0, 0, 9.443),
+                1e-3,
+            ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(0, 0, 9.443),
+                1e-3,
+            ),  # Meeus p. 95, Example 13.b
+            (
+                datetime(2026, 11, 28, 10, 9, 45, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(0, 0, 7.034),
+                1e-3,
+            ),
+        ],
+    )
+    def test_obliquity_nutation(
+        self, a_datetime: datetime, expected: str, absolute_tolerance: float
+    ):
+        """Test the mean obliquity of the ecliptic calculation.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected obliquity string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.IAU.obliquity_nutation(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+
+
+# -----------------
+# ----- Meeus -----
+# -----------------
+
+
+class TestMeeus:
+    """Test the Meeus implementation of astronomical calculations."""
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(13, 10, 46.1351),
+                1e-5,
+            ),
+        ],
+    )
+    def test_GAST(self, a_datetime: datetime, expected: str, absolute_tolerance: float):
+        """Test Meeus GMST calculation for various UTC datetimes.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected GMST string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Meeus.GAST(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(13, 10, 46.3668),
+                1e-7,
+            ),  # Meeus p. 88, Example 12.a
+            (
+                datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(8, 34, 57.0896),
+                1e-7,
+            ),  # Meeus p. 89, Example 12.b
+            (
+                datetime(1994, 6, 16, 18, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(11, 39, 5.0672),
+                1e-7,
+            ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
+            (
+                datetime(2050, 8, 18, 18, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(15, 49, 11.5745),
+                1e-10,
+            ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
+        ],
+    )
+    def test_GMST(self, a_datetime: datetime, expected: str, absolute_tolerance: float):
+        """Test Meeus GMST calculation for various UTC datetimes.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected GMST string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Meeus.GMST(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
 
     @pytest.mark.parametrize(
         ("a_Julian_day", "expected"),
@@ -162,17 +294,170 @@ class TestJulianDate:
             (1842713.0, datetime(333, 1, 27, 12, 0, tzinfo=ZoneInfo("UTC"))),
         ],
     )
-    def test_Julian_date_AA(self, a_Julian_day: np.float64, expected: datetime):
+    def test_Julian_date(self, a_Julian_day: float, expected: datetime):
         """Test Modified Julian Date calculation for various UTC datetimes.
 
         Astronomical Algorithms, 2nd Edition, Jean Meeus, 2009, p. 62
 
         Args:
-            a_Julian_day (np.float64): The input Modified Julian Date.
+            a_Julian_day (float): The input Modified Julian Date.
             expected (datetime): The expected datetime in UTC.
         """
         result = navicomp.time.Meeus.Julian_date(a_Julian_day)
         assert result == expected
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 27.407),
+                1e-6,
+            ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 21.448),
+                1e-9,
+            ),  # google
+            (
+                datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 8.86),
+                1e-6,
+            ),  # google
+        ],
+    )
+    def test_obliquity_mean(
+        self, a_datetime: datetime, expected: str, absolute_tolerance: float
+    ):
+        """Test the mean obliquity of the ecliptic calculation.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected obliquity string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Meeus.obliquity_mean(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                {
+                    "nutation longitude": ValueWithUnits(
+                        value=dms_to_degrees(0, 0, -3.788), units="degrees"
+                    ),
+                    "nutation obliquity": ValueWithUnits(
+                        value=dms_to_degrees(0, 0, 9.443), units="degrees"
+                    ),
+                },
+                1e-4,
+            ),  # Meeus ex. 13.b and 22.a
+        ],
+    )
+    def test_nutations_simple(
+        self, a_datetime: datetime, expected: str, absolute_tolerance: float
+    ):
+        """Test Meeus nutation simplified calculations.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected nutations.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Meeus.nutations_simple(a_datetime)
+
+        assert "nutation longitude" in result
+        assert "nutation obliquity" in result
+
+        assert (
+            result["nutation longitude"]["units"]
+            == expected["nutation longitude"]["units"]
+        )
+        assert result["nutation longitude"]["value"] == pytest.approx(
+            expected["nutation longitude"]["value"], abs=absolute_tolerance
+        )
+
+        assert (
+            result["nutation obliquity"]["units"]
+            == expected["nutation obliquity"]["units"]
+        )
+        assert result["nutation obliquity"]["value"] == pytest.approx(
+            expected["nutation obliquity"]["value"], abs=absolute_tolerance
+        )
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 36.850),
+                1e-5,
+            ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 15.678),
+                1e-5,
+            ),
+            (
+                datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 16.08),
+                1e-4,
+            ),
+        ],
+    )
+    def test_obliquity_true(
+        self, a_datetime: datetime, expected: str, absolute_tolerance: float
+    ):
+        """Test the mean obliquity of the ecliptic calculation.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (str): The expected obliquity string representation.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Meeus.obliquity_true(a_datetime)
+        assert result["obliquity true"]["value"] == pytest.approx(
+            expected, abs=absolute_tolerance
+        )
+
+
+# ---------------
+# ----- USN -----
+# ---------------
+
+
+class TestUSN:
+    """Test the US Naval Observatory implementation of astronomical calculations."""
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (datetime(2026, 9, 26, 12, 0, tzinfo=ZoneInfo("UTC")), 2461310.0, 1e-10),
+            (
+                datetime(2024, 7, 10, 18, 12, 41, tzinfo=ZoneInfo("UTC")),
+                2460502.258808,
+                1e-6,
+            ),
+        ],
+    )
+    def test_Julian_day_USN(
+        self, a_datetime: datetime, expected: float, absolute_tolerance: float
+    ):
+        """Test Modified Julian Date calculation for various datetimes.
+
+        US Naval Observatory data with Meeus' algorithm
+
+        https://aa.usno.navy.mil/data/JulianDate
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (float): The expected Modified Julian Date.
+            absolute_tolerance (float): The absolute tolerance for the comparison.
+        """
+        result = navicomp.time.Transforms.Julian_day(a_datetime)
+        assert abs(result["value"] - expected) < absolute_tolerance
 
     @pytest.mark.parametrize(
         ("a_Julian_day", "expected", "absolute_tolerance"),
@@ -196,7 +481,7 @@ class TestJulianDate:
     )
     def test_Julian_date_USN(
         self,
-        a_Julian_day: np.float64,
+        a_Julian_day: float,
         expected: datetime,
         absolute_tolerance: timedelta,
     ):
@@ -207,82 +492,39 @@ class TestJulianDate:
         https://aa.usno.navy.mil/data/JulianDate
 
         Args:
-            a_Julian_day (np.float64): The input Modified Julian Date.
+            a_Julian_day (float): The input Modified Julian Date.
             expected (datetime): The expected datetime in UTC.
             absolute_tolerance (timedelta): The absolute tolerance for the comparison.
         """
         result = navicomp.time.Meeus.Julian_date(a_Julian_day)
         assert abs(result - expected) < absolute_tolerance
 
-
-class TestGMST:
-
     @pytest.mark.parametrize(
         ("a_datetime", "expected", "absolute_tolerance"),
         [
             (
                 datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(13, 10, 46.3668),
-                1e-7,
-            ),  # Meeus p. 88, Example 12.a
-            (
-                datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(8, 34, 57.0896),
-                1e-7,
-            ),  # Meeus p. 89, Example 12.b
-            (
-                datetime(1994, 6, 16, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(11, 39, 5.0672),
-                1e-7,
-            ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
-            (
-                datetime(2050, 8, 18, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(15, 49, 11.5745),
-                1e-10,
-            ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
-        ],
-    )
-    def test_Meeus_GMST(
-        self, a_datetime: datetime, expected: str, absolute_tolerance: float
-    ):
-        """Test Meeus GMST calculation for various UTC datetimes.
-
-        Args:
-            a_datetime (datetime): The input datetime in UTC.
-            expected (str): The expected GMST string representation.
-            absolute_tolerance (float): The absolute tolerance for the approximation.
-        """
-        result = navicomp.time.Meeus.GMST(a_datetime)
-        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
-
-    @pytest.mark.parametrize(
-        ("a_datetime", "expected", "absolute_tolerance"),
-        [
-            (
-                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(13, 10, 46.3668),
+                dms_to_degrees(13, 10, 46.3668),
                 1e-5,
             ),  # Meeus p. 88, Example 12.a
             (
                 datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(8, 34, 57.0896),
+                dms_to_degrees(8, 34, 57.0896),
                 1e-5,
             ),  # Meeus p. 89, Example 12.b
             (
                 datetime(1994, 6, 16, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(11, 39, 5.0672),
+                dms_to_degrees(11, 39, 5.0672),
                 1e-5,
             ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
             (
                 datetime(2050, 8, 18, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(15, 49, 11.5745),
+                dms_to_degrees(15, 49, 11.5745),
                 1e-5,
             ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
         ],
     )
-    def test_USN_GMST(
-        self, a_datetime: datetime, expected: str, absolute_tolerance: float
-    ):
+    def test_GMST(self, a_datetime: datetime, expected: str, absolute_tolerance: float):
         """Test GMST USN calculation for various UTC datetimes.
 
         Args:
@@ -298,27 +540,27 @@ class TestGMST:
         [
             (
                 datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(13, 10, 46.3668),
+                dms_to_degrees(13, 10, 46.3668),
                 1e-6,
             ),  # Meeus p. 88, Example 12.a
             (
                 datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(8, 34, 57.0896),
+                dms_to_degrees(8, 34, 57.0896),
                 1e-6,
             ),  # Meeus p. 89, Example 12.b
             (
                 datetime(1994, 6, 16, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(11, 39, 5.0672),
+                dms_to_degrees(11, 39, 5.0672),
                 1e-6,
             ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
             (
                 datetime(2050, 8, 18, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(15, 49, 11.5745),
+                dms_to_degrees(15, 49, 11.5745),
                 1e-5,
             ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
         ],
     )
-    def test_USN_GMST_simplified(
+    def test_GMST_simplified(
         self, a_datetime: datetime, expected: str, absolute_tolerance: float
     ):
         """Test GMST USN calculation for various UTC datetimes.
@@ -336,22 +578,34 @@ class TestGMST:
         [
             (
                 datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(23, 26, 27.407),
+                dms_to_degrees(23, 26, 27.407),
                 1e-3,
             ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 21.448),
+                1e-5,
+            ),  # google
+            (
+                datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 8.86),
+                1e-3,
+            ),  # google
         ],
     )
-    def test_USN_obliquity(
+    def test_obliquity_mean(
         self, a_datetime: datetime, expected: str, absolute_tolerance: float
     ):
         """Test the mean obliquity of the ecliptic calculation.
+
+        Approximate of what IAU uses.
 
         Args:
             a_datetime (datetime): The input datetime in UTC.
             expected (str): The expected obliquity string representation.
             absolute_tolerance (float): The absolute tolerance for the approximation.
         """
-        result = navicomp.time.USN.obliquity(a_datetime)
+        result = navicomp.time.USN.obliquity_mean(a_datetime)
         assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
 
     @pytest.mark.parametrize(
@@ -359,14 +613,12 @@ class TestGMST:
         [
             (
                 datetime(1994, 6, 16, 18, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(11, 39, 5.8974),
+                dms_to_degrees(11, 39, 5.8974),
                 1e-3,
             ),  # https://www2.arnes.si/~gljsentvid10/sidereal.htm
         ],
     )
-    def test_USN_GAST(
-        self, a_datetime: datetime, expected: str, absolute_tolerance: float
-    ):
+    def test_GAST(self, a_datetime: datetime, expected: str, absolute_tolerance: float):
         """Test Greenwich Apparent Sidereal Time (GAST).
 
         Args:
@@ -377,25 +629,22 @@ class TestGMST:
         result = navicomp.time.USN.GAST(a_datetime)
         assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
 
-
-class TestLMST:
-
     @pytest.mark.parametrize(
         ("a_datetime", "a_longitude", "expected", "absolute_tolerance"),
         [
             (
                 datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                0.0,  # Longitude at Greenwich.
+                ValueWithUnits(value=0.0, units="degrees"),  # Longitude at Greenwich.
                 # AI OG: 13 + 10 / 60 + 46.3668 / 3600,
-                dms_to_decimal(13, 10, 46.3668),
+                dms_to_degrees(13, 10, 46.3668),
                 1e-5,
             ),  # Meeus, 2009, p. 88.
         ],
     )
-    def test_USN_LMST(
+    def test_LMST(
         self,
         a_datetime: datetime,
-        a_longitude: float,
+        a_longitude: ValueWithUnits,
         expected: float,
         absolute_tolerance: float,
     ):
@@ -403,7 +652,7 @@ class TestLMST:
 
         Args:
             a_datetime (datetime): The input datetime in UTC.
-            a_longitude (float): The longitude in degrees
+            a_longitude (ValueWithUnits): The longitude in degrees
             (positive east, negative west).
             expected (float): The expected LMST in hours.
             absolute_tolerance (float): The absolute tolerance for the approximation.
@@ -411,25 +660,22 @@ class TestLMST:
         result = navicomp.time.USN.LMST(a_datetime, a_longitude)
         assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
 
-
-class TestLAST:
-
     @pytest.mark.parametrize(
         ("a_datetime", "a_longitude", "expected", "absolute_tolerance"),
         [
             (
                 datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
-                0.0,  # Longitude at Greenwich.
+                ValueWithUnits(value=0.0, units="degrees"),  # Longitude at Greenwich.
                 # AI OG: 13 + 10 / 60 + 46.3668 / 3600,
-                dms_to_decimal(13, 10, 46.1351),
+                dms_to_degrees(13, 10, 46.1351),
                 1e-4,
             ),  # Meeus, 2009, p. 88.
         ],
     )
-    def test_USN_LAST(
+    def test_LAST(
         self,
         a_datetime: datetime,
-        a_longitude: float,
+        a_longitude: ValueWithUnits,
         expected: float,
         absolute_tolerance: float,
     ):
@@ -437,7 +683,7 @@ class TestLAST:
 
         Args:
             a_datetime (datetime): The input datetime in UTC.
-            a_longitude (float): The longitude in degrees
+            a_longitude (ValueWithUnits): The longitude in degrees
             (positive east, negative west).
             expected (float): The expected LAST in hours.
             absolute_tolerance (float): The absolute tolerance for the approximation.
@@ -446,21 +692,25 @@ class TestLAST:
         assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
 
 
-class TestERA:
+# ---------------------
+# ----- Wikipedia -----
+# ---------------------
+
+
+class TestWikipedia:
+    """Test the Wikipedia implementation of astronomical calculations."""
 
     @pytest.mark.parametrize(
         ("a_datetime", "expected", "absolute_tolerance"),
         [
             (
                 datetime(2017, 1, 1, 0, 0, tzinfo=ZoneInfo("UTC")),
-                dms_to_decimal(100, 37, 12.4365),
+                dms_to_degrees(100, 37, 12.4365),
                 1e-5,
             ),  # https://en.wikipedia.org/wiki/Sidereal_time
         ],
     )
-    def test_AA_ERA(
-        self, a_datetime: datetime, expected: str, absolute_tolerance: float
-    ):
+    def test_ERA(self, a_datetime: datetime, expected: str, absolute_tolerance: float):
         """Test Earth Rotation Angle (ERA).
 
         Args:
@@ -468,5 +718,42 @@ class TestERA:
             expected (str): The expected ERA in hours.
             absolute_tolerance (float): The absolute tolerance for the approximation.
         """
-        result = navicomp.time.AstronomicalAlgorithms.ERA(a_datetime)
+        result = navicomp.time.Wikipedia.ERA(a_datetime)
         assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1987, 4, 10, 0, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 27.407),
+                1e-6,
+            ),  # Meeus p. 148, Example 22.a
+            (
+                datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 21.448),
+                1e-9,
+            ),  # google
+            (
+                datetime(2026, 11, 23, 1, 4, 18, tzinfo=ZoneInfo("UTC")),
+                dms_to_degrees(23, 26, 8.86),
+                1e-6,
+            ),  # google
+        ],
+    )
+    def test_obliquity_mean(
+        self,
+        a_datetime: datetime,
+        expected: float,
+        absolute_tolerance: float,
+    ):
+        """Test mean obliquity of the ecliptic.
+
+        Args:
+            a_datetime (datetime): The input datetime in UTC.
+            expected (float): The expected obliquity in degrees.
+            absolute_tolerance (float): The absolute tolerance for the approximation.
+        """
+        result = navicomp.time.Wikipedia.obliquity_mean(a_datetime)
+        assert result["value"] == pytest.approx(expected, abs=absolute_tolerance)
+        assert result["units"] == "degrees"

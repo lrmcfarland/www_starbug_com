@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from navicomp import ValueWithUnits
 from www import create_app
 
 
@@ -148,7 +149,7 @@ class TestLMSTAPI:
             "/api/lmst",
             json={
                 "datetime": "1987-04-10T00:00:00+00:00",
-                "longitude": 0.0,
+                "observer longitude": ValueWithUnits(value=0.0, units="degrees"),
             },
         )
         assert response.status_code == 200
@@ -173,7 +174,7 @@ class TestLASTAPI:
             "/api/last",
             json={
                 "datetime": "1987-04-10T00:00:00+00:00",
-                "longitude": 0.0,
+                "observer longitude": ValueWithUnits(value=0.0, units="degrees"),
             },
         )
         assert response.status_code == 200
@@ -220,3 +221,396 @@ class TestERA:
         assert response.status_code == 500
         data = json.loads(response.data)
         assert "error" in data
+
+
+class TestEq2EcAPI:
+
+    def test_valid_eq2ec(self, app):
+        response = app.test_client().post(
+            "/api/eq2ec",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "right_ascension": {"value": 7.755262777777778, "units": "hours"},
+                "declination": {"value": 28.026183333333333, "units": "degrees"},
+            },
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["ecliptic_longitude"]["units"] == "degrees"
+        assert data["ecliptic_longitude"]["value"] == pytest.approx(113.21563, abs=1e-2)
+        assert data["ecliptic_latitude"]["units"] == "degrees"
+        assert data["ecliptic_latitude"]["value"] == pytest.approx(6.68417, abs=1e-2)
+
+    @pytest.mark.parametrize(
+        ("payload", "missing_field"),
+        [
+            (
+                {
+                    "right_ascension": {"value": 7.75, "units": "hours"},
+                    "declination": {"value": 28.0, "units": "degrees"},
+                },
+                "datetime",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "declination": {"value": 28.0, "units": "degrees"},
+                },
+                "right_ascension",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "right_ascension": {"value": 7.75, "units": "hours"},
+                },
+                "declination",
+            ),
+        ],
+    )
+    def test_missing_required_field(self, app, payload, missing_field):
+        response = app.test_client().post("/api/eq2ec", json=payload)
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": f"Missing '{missing_field}' in request body"
+        }
+
+    def test_invalid_datetime(self, app):
+        response = app.test_client().post(
+            "/api/eq2ec",
+            json={
+                "datetime": "invalid",
+                "right_ascension": {"value": 7.75, "units": "hours"},
+                "declination": {"value": 28.0, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+    def test_invalid_coordinate_units(self, app):
+        response = app.test_client().post(
+            "/api/eq2ec",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "right_ascension": {"value": 7.75, "units": "parsecs"},
+                "declination": {"value": 28.0, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+
+class TestEc2EqAPI:
+
+    def test_valid_ec2eq(self, app):
+        response = app.test_client().post(
+            "/api/ec2eq",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(
+            7.755262777777778, abs=1e-2
+        )
+        assert data["declination"]["units"] == "degrees"
+        assert data["declination"]["value"] == pytest.approx(
+            28.026183333333333, abs=1e-2
+        )
+
+    @pytest.mark.parametrize(
+        ("payload", "missing_field"),
+        [
+            (
+                {
+                    "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                    "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
+                },
+                "datetime",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
+                },
+                "ecliptic_longitude",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                },
+                "ecliptic_latitude",
+            ),
+        ],
+    )
+    def test_missing_required_field(self, app, payload, missing_field):
+        response = app.test_client().post("/api/ec2eq", json=payload)
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": f"Missing '{missing_field}' in request body"
+        }
+
+    def test_invalid_datetime(self, app):
+        response = app.test_client().post(
+            "/api/ec2eq",
+            json={
+                "datetime": "invalid",
+                "ecliptic_longitude": {"value": 113.21563, "units": "degrees"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+    def test_invalid_coordinate_units(self, app):
+        response = app.test_client().post(
+            "/api/ec2eq",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "ecliptic_longitude": {"value": 113.21563, "units": "parsecs"},
+                "ecliptic_latitude": {"value": 6.68417, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+
+class TestEq2HzAPI:
+
+    def test_valid_eq2hz(self, app):
+        response = app.test_client().post(
+            "/api/eq2hz",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "right_ascension": {"value": 23.1546225, "units": "hours"},
+                "declination": {"value": -6.719891666666667, "units": "degrees"},
+                "observer latitude": {"value": 38.92138888888889, "units": "degrees"},
+                "observer longitude": {"value": 77.06555555555555, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["azimuth"]["units"] == "degrees"
+        assert data["azimuth"]["value"] == pytest.approx(68.0337, abs=1e-3)
+        assert data["altitude"]["units"] == "degrees"
+        assert data["altitude"]["value"] == pytest.approx(15.1249, abs=1e-3)
+
+    @pytest.mark.parametrize(
+        ("payload", "missing_field"),
+        [
+            (
+                {
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
+                    "declination": {"value": -6.7198917, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "datetime",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "declination": {"value": -6.7198917, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "right_ascension",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "declination",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
+                    "declination": {"value": -6.7198917, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "observer latitude",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "right_ascension": {"value": 23.1546225, "units": "hours"},
+                    "declination": {"value": -6.7198917, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                },
+                "observer longitude",
+            ),
+        ],
+    )
+    def test_missing_required_field(self, app, payload, missing_field):
+        response = app.test_client().post("/api/eq2hz", json=payload)
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": f"Missing '{missing_field}' in request body"
+        }
+
+    def test_invalid_datetime(self, app):
+        response = app.test_client().post(
+            "/api/eq2hz",
+            json={
+                "datetime": "invalid",
+                "right_ascension": {"value": 23.1546225, "units": "hours"},
+                "declination": {"value": -6.7198917, "units": "degrees"},
+                "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                "observer longitude": {"value": 77.0655556, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+    @pytest.mark.parametrize(
+        "invalid_field",
+        ["right_ascension", "declination", "observer latitude", "observer longitude"],
+    )
+    def test_invalid_coordinate_units(self, app, invalid_field):
+        payload = {
+            "datetime": "1987-04-10T19:21:00+00:00",
+            "right_ascension": {"value": 23.1546225, "units": "hours"},
+            "declination": {"value": -6.7198917, "units": "degrees"},
+            "observer latitude": {"value": 38.9213889, "units": "degrees"},
+            "observer longitude": {"value": 77.0655556, "units": "degrees"},
+        }
+        payload[invalid_field]["units"] = "parsecs"
+
+        response = app.test_client().post("/api/eq2hz", json=payload)
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+
+class TestHz2EqAPI:
+
+    def test_valid_hz2eq(self, app):
+        response = app.test_client().post(
+            "/api/hz2eq",
+            json={
+                "datetime": "1987-04-10T19:21:00+00:00",
+                "azimuth": {"value": 68.0337, "units": "degrees"},
+                "altitude": {"value": 15.1249, "units": "degrees"},
+                "observer latitude": {"value": 38.92138888888889, "units": "degrees"},
+                "observer longitude": {"value": 77.06555555555555, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(23.1546225, abs=1e-4)
+        assert data["declination"]["units"] == "degrees"
+        assert data["declination"]["value"] == pytest.approx(
+            -6.719891666666667, abs=1e-4
+        )
+
+    @pytest.mark.parametrize(
+        ("payload", "missing_field"),
+        [
+            (
+                {
+                    "azimuth": {"value": 68.0337, "units": "degrees"},
+                    "altitude": {"value": 15.1249, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "datetime",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "altitude": {"value": 15.1249, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "azimuth",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "azimuth": {"value": 68.0337, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "altitude",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "azimuth": {"value": 68.0337, "units": "degrees"},
+                    "altitude": {"value": 15.1249, "units": "degrees"},
+                    "observer longitude": {"value": 77.0655556, "units": "degrees"},
+                },
+                "observer latitude",
+            ),
+            (
+                {
+                    "datetime": "1987-04-10T19:21:00+00:00",
+                    "azimuth": {"value": 68.0337, "units": "degrees"},
+                    "altitude": {"value": 15.1249, "units": "degrees"},
+                    "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                },
+                "observer longitude",
+            ),
+        ],
+    )
+    def test_missing_required_field(self, app, payload, missing_field):
+        response = app.test_client().post("/api/hz2eq", json=payload)
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": f"Missing '{missing_field}' in request body"
+        }
+
+    def test_invalid_datetime(self, app):
+        response = app.test_client().post(
+            "/api/hz2eq",
+            json={
+                "datetime": "invalid",
+                "azimuth": {"value": 68.0337, "units": "degrees"},
+                "altitude": {"value": 15.1249, "units": "degrees"},
+                "observer latitude": {"value": 38.9213889, "units": "degrees"},
+                "observer longitude": {"value": 77.0655556, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+    @pytest.mark.parametrize(
+        "invalid_field",
+        ["azimuth", "altitude", "observer latitude", "observer longitude"],
+    )
+    def test_invalid_coordinate_units(self, app, invalid_field):
+        payload = {
+            "datetime": "1987-04-10T19:21:00+00:00",
+            "azimuth": {"value": 68.0337, "units": "degrees"},
+            "altitude": {"value": 15.1249, "units": "degrees"},
+            "observer latitude": {"value": 38.9213889, "units": "degrees"},
+            "observer longitude": {"value": 77.0655556, "units": "degrees"},
+        }
+        payload[invalid_field]["units"] = "parsecs"
+
+        response = app.test_client().post("/api/hz2eq", json=payload)
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
