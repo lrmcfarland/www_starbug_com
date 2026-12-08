@@ -8,8 +8,23 @@ vi.mock("primereact/api", () => ({
 
 // Mock primereact/cascadeselect
 vi.mock("primereact/cascadeselect", () => ({
-  CascadeSelect: ({ value, onChange, options }: any) =>
-    React.createElement(
+  CascadeSelect: ({ value, onChange, options }: any) => {
+    const createOptions = (items: any[]): React.ReactNode[] =>
+      items.flatMap((item) =>
+        item.zones
+          ? createOptions(item.zones)
+          : item.code
+            ? [
+                React.createElement(
+                  "option",
+                  { key: item.code, value: item.code },
+                  item.city,
+                ),
+              ]
+            : [],
+      );
+
+    return React.createElement(
       "select",
       {
         value,
@@ -18,12 +33,9 @@ vi.mock("primereact/cascadeselect", () => ({
         },
         "data-testid": "timezone-cascade-select",
       },
-      options && options.flatMap((group: any) =>
-        (group.zones || []).map((city: any) =>
-          React.createElement("option", { key: city.code, value: city.code }, city.city),
-        ),
-      ),
-    ),
+      options && options.flatMap((group: any) => createOptions(group.zones || [])),
+    );
+  },
 }));
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -660,8 +672,47 @@ describe("Navigator", () => {
           {
             zone: "America",
             zones: [
+              {
+                city: "Argentina",
+                zone: "Argentina",
+                zones: [
+                  { city: "Buenos_Aires", code: "America/Argentina/Buenos_Aires" },
+                  { city: "Catamarca", code: "America/Argentina/Catamarca" },
+                  { city: "Cordoba", code: "America/Argentina/Cordoba" },
+                ],
+              },
+              {
+                city: "Indiana",
+                zone: "Indiana",
+                zones: [
+                  { city: "Indianapolis", code: "America/Indiana/Indianapolis" },
+                  { city: "Knox", code: "America/Indiana/Knox" },
+                  { city: "Marengo", code: "America/Indiana/Marengo" },
+                  { city: "Petersburg", code: "America/Indiana/Petersburg" },
+                  { city: "Tell_City", code: "America/Indiana/Tell_City" },
+                  { city: "Vevay", code: "America/Indiana/Vevay" },
+                  { city: "Vincennes", code: "America/Indiana/Vincennes" },
+                  { city: "Winamac", code: "America/Indiana/Winamac" },
+                ],
+              },
+              {
+                city: "Kentucky",
+                zone: "Kentucky",
+                zones: [
+                  { city: "Louisville", code: "America/Kentucky/Louisville" },
+                  { city: "Monticello", code: "America/Kentucky/Monticello" },
+                ],
+              },
+              {
+                city: "North_Dakota",
+                zone: "North_Dakota",
+                zones: [
+                  { city: "Beulah", code: "America/North_Dakota/Beulah" },
+                  { city: "Center", code: "America/North_Dakota/Center" },
+                  { city: "New_Salem", code: "America/North_Dakota/New_Salem" },
+                ],
+              },
               { city: "New_York", code: "America/New_York" },
-              { city: "Los_Angeles", code: "America/Los_Angeles" },
             ],
           },
         ],
@@ -671,7 +722,15 @@ describe("Navigator", () => {
     render(<Navigator />);
 
     expect(await screen.findByRole("option", { name: "New_York" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Los_Angeles" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Buenos_Aires" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Indianapolis" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Winamac" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Louisville" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Monticello" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Beulah" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "New_Salem" })).toBeInTheDocument();
   });
 
   it("updates the marked time when the timezone changes", async () => {

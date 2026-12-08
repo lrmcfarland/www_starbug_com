@@ -27,9 +27,24 @@ logging.basicConfig(
     datefmt="%Y-%m-%dT%H:%M:%S%z",
 )
 
-timezone_pattern = re.compile(
-    r"^(?P<continent>[A-Za-z0-9_+-]+)(?:/(?P<city>[A-Za-z0-9_+-/]*))*$"
-)
+timezone_pattern = re.compile(r"^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$")
+
+
+def add_timezone(tree: list[dict], parts: list[str], code: str) -> None:
+    """Add an IANA timezone to a nested cascade tree."""
+    city = parts[0]
+    if len(parts) == 1:
+        tree.append({"city": city, "code": code})
+        return
+
+    node = next((item for item in tree if item["city"] == city), None)
+    if node is None:
+        node = {"city": city, "zone": city, "zones": []}
+        tree.append(node)
+    elif "zones" not in node:
+        node["zone"] = city
+        node["zones"] = []
+    add_timezone(node["zones"], parts[1:], code)
 
 
 def timezones() -> str:
@@ -40,29 +55,35 @@ def timezones() -> str:
     """
     continents = {"Other": []}
     for tz in available_timezones():
-        if match := timezone_pattern.match(tz):
-            continent = match.group("continent")
-            city = match.group("city")
-
-            if city is None:
-                continents["Other"].append(continent)
+        if timezone_pattern.match(tz):
+            parts = tz.split("/")
+            if len(parts) == 1:
+                continents["Other"].append(parts[0])
                 continue
 
+            continent = parts[0]
             if continent not in continents:
                 continents[continent] = []
-            continents[continent].append(city)
+            add_timezone(continents[continent], parts[1:], tz)
         else:
             logging.warning(f"tz: {tz} does not match pattern. Skipping.")
             continue
     zones = []
     for continent, tz_list in sorted(continents.items()):
         zones.append({"zone": continent, "zones": []})
-        for city in sorted(tz_list):
-            if continent == "Other":
-                code = city
-            else:
-                code = f"{continent}/{city}"
-            zones[-1]["zones"].append({"city": city, "code": code})
+        if continent == "Other":
+            for city in sorted(tz_list):
+                zones[-1]["zones"].append({"city": city, "code": city})
+        else:
+
+            def sort_zones(items: list[dict]) -> list[dict]:
+                sorted_items = sorted(items, key=lambda item: item["city"])
+                for item in sorted_items:
+                    if "zones" in item:
+                        item["zones"] = sort_zones(item["zones"])
+                return sorted_items
+
+            zones[-1]["zones"] = sort_zones(tz_list)
     return json.dumps(zones)
 
 

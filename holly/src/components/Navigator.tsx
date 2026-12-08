@@ -14,7 +14,13 @@ type KeyboardTimeInputProps = {
 
 type TimezoneGroup = {
   zone: string;
-  zones: { city: string; code: string }[];
+  zones: TimezoneOption[];
+};
+
+type TimezoneOption = {
+  city: string;
+  code?: string;
+  zones?: TimezoneOption[];
 };
 
 type Measurement = { value: number; units: string };
@@ -37,21 +43,29 @@ function convertLongitudeToBackendWest(value: number, isLongitudeWest: boolean):
 }
 
 function isTimezoneGroups(value: unknown): value is TimezoneGroup[] {
+  function isTimezoneOption(option: unknown): option is TimezoneOption {
+    if (typeof option !== "object" || option === null || !("city" in option)) {
+      return false;
+    }
+    if (typeof option.city !== "string") {
+      return false;
+    }
+    if ("code" in option && typeof option.code !== "string") {
+      return false;
+    }
+    if ("zones" in option) {
+      return Array.isArray(option.zones) && option.zones.every(isTimezoneOption);
+    }
+    return "code" in option;
+  }
+
   return (
     Array.isArray(value) &&
     value.every(
       (group) =>
         typeof group.zone === "string" &&
         Array.isArray(group.zones) &&
-        group.zones.every(
-          (timezone: unknown) =>
-            typeof timezone === "object" &&
-            timezone !== null &&
-            "city" in timezone &&
-            typeof timezone.city === "string" &&
-            "code" in timezone &&
-            typeof timezone.code === "string",
-        ),
+        group.zones.every(isTimezoneOption),
     )
   );
 }
@@ -275,7 +289,7 @@ function ObserverLocationDisplay({
                     optionLabel="city"
                     optionValue="code"
                     optionGroupLabel="zone"
-                    optionGroupChildren={["zones"]}
+                    optionGroupChildren={["zones", "zones"]}
                     onChange={(tz: { value: string }) =>
                       handleTimezoneChange(tz.value)
                     }

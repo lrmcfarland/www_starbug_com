@@ -13,6 +13,20 @@ from navicomp.transforms import dms_to_degrees
 
 class TestTimeZones:
 
+    @pytest.mark.parametrize(
+        ("timezone", "matches"),
+        [
+            ("America/Argentina/Buenos_Aires", True),
+            ("Etc/GMT+5", True),
+            ("UTC", True),
+            ("America//Buenos_Aires", False),
+            ("America/Argentina/", False),
+            ("America Buenos_Aires", False),
+        ],
+    )
+    def test_timezone_pattern(self, timezone: str, matches: bool):
+        assert bool(navicomp.time.timezone_pattern.fullmatch(timezone)) == matches
+
     def test_available_timezones(self):
         """Test timezones are grouped for a cascade selector."""
         tzones = json.loads(navicomp.time.timezones())
@@ -23,12 +37,15 @@ class TestTimeZones:
         assert tzones[0]["zones"][0]["code"] == "Africa/Abidjan"
 
         assert tzones[1]["zone"] == "America"
-        assert len(tzones[1]["zones"]) == 169
         assert tzones[1]["zones"][0]["city"] == "Adak"
         assert tzones[1]["zones"][0]["code"] == "America/Adak"
 
-        assert tzones[1]["zones"][88]["city"] == "Kentucky/Louisville"
-        assert tzones[1]["zones"][95]["city"] == "Louisville"
+        argentina = next(
+            zone for zone in tzones[1]["zones"] if zone["city"] == "Argentina"
+        )
+        assert argentina["zone"] == "Argentina"
+        assert argentina["zones"][0]["city"] == "Buenos_Aires"
+        assert argentina["zones"][0]["code"] == "America/Argentina/Buenos_Aires"
 
         assert tzones[14]["zone"] == "Other"
         assert len(tzones[14]["zones"]) == 45
