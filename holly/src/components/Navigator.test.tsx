@@ -277,18 +277,18 @@ describe("Navigator", () => {
       expect(call).toBeDefined();
       expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
         "observer latitude": { value: 40, units: "degrees" },
-        "observer longitude": { value: -74, units: "degrees" },
+        "observer longitude": { value: 74, units: "degrees" },
       });
       expect(
         document.querySelector(".navigator-altitude-value"),
       ).toHaveTextContent("35°00'00.00");
       expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
-      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
     });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
-      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
+      expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
     });
 
     const altitudeInput = screen.getByLabelText("Altitude (degrees)");
@@ -416,9 +416,9 @@ describe("Navigator", () => {
       expect(call).toBeDefined();
       expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
         altitude: { value: 35, units: "degrees" },
-        azimuth: { value: 120, units: "degrees" },
+        azimuth: { value: 300, units: "degrees" },
         "observer latitude": { value: 40, units: "degrees" },
-        "observer longitude": { value: -74, units: "degrees" },
+        "observer longitude": { value: 74, units: "degrees" },
       });
       expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(7.5);
       expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(-10);
@@ -469,6 +469,12 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Observer Longitude Positive West",
+      }),
+    ).not.toBeChecked();
+
     await waitFor(() => {
       expect(
         fetchMock.mock.calls.filter(([url]) => url === "/api/lmst"),
@@ -493,7 +499,7 @@ describe("Navigator", () => {
     expect(
       JSON.parse(String(lmstCalls()[1][1]?.body))["observer longitude"],
     ).toEqual({
-      value: -122.4194,
+      value: 122.4194,
       units: "degrees",
     });
 
@@ -510,7 +516,7 @@ describe("Navigator", () => {
     expect(
       JSON.parse(String(latestLmstCall[1]?.body))["observer longitude"],
     ).toEqual({
-      value: -122.4194,
+      value: 122.4194,
       units: "degrees",
     });
     expect(

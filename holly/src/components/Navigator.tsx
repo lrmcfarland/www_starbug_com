@@ -558,8 +558,8 @@ function EcEqHzTranslationDisplay({
 }: EcEqHzTranslationDisplayProps) {
   const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
   const [declinationInput, setDeclinationInput] = useState("89.2641");
-  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("0");
-  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("0");
+  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("66.1015");
+  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("88.5676");
   const [altitudeInput, setAltitudeInput] = useState("0");
   const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
@@ -853,17 +853,6 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th>Observer</th>
-                  </tr>
-                  <tr>
-                    <th>Latitude</th>
-                    <td>{observerLatitude || "not set"}°</td>
-                  </tr>
-                  <tr>
-                    <th>Longitude</th>
-                    <td>{observerLongitude || "not set"}°</td>
-                  </tr>
-                  <tr>
                     <th scope="row">Altitude</th>
                     <td>
                       <input
@@ -912,6 +901,39 @@ function EcEqHzTranslationDisplay({
                       {displayedAzimuth
                         ? formatSiderealMeasurement(
                             displayedAzimuth,
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
+                        : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>Observer</th>
+                  </tr>
+                  <tr>
+                    <td>Latitude</td>
+                    <td>
+                      {observerLatitude && observerLatitude.trim() !== ""
+                        ? formatSiderealMeasurement(
+                            { value: Number(observerLatitude), units: "degrees" },
+                            isDMSFormat,
+                            {
+                              hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
+                        : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Longitude</td>
+                    <td>
+                      {observerLongitude && observerLongitude.trim() !== ""
+                        ? formatSiderealMeasurement(
+                            { value: Number(observerLongitude), units: "degrees" },
                             isDMSFormat,
                             {
                               hourFormat: false,
@@ -1009,13 +1031,14 @@ function OptionsDisplay({
               <tr>
                 <th scope="row">
                   <label htmlFor="longitudeWestToggle">
-                    Observer Longitude Positive West
+                    Observer Longitude<br />Positive West
                   </label>
                 </th>
                 <td>
                   <input
                     id="longitudeWestToggle"
                     type="checkbox"
+                    aria-label="Observer Longitude Positive West"
                     checked={isLongitudeWest}
                     onChange={(event) =>
                       onLongitudeWestChange(event.currentTarget.checked)
@@ -1085,8 +1108,8 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [decimalPlaces, setDecimalPlaces] = useState<number>(2);
 
   const [isDMSFormat, setIsDMSFormat] = useState<boolean>(true);
-  const [isAzimuthSouth, setIsAzimuthSouth] = useState<boolean>(true);
-  const [isLongitudeWest, setIsLongitudeWest] = useState<boolean>(true);
+  const [isAzimuthSouth, setIsAzimuthSouth] = useState<boolean>(false);
+  const [isLongitudeWest, setIsLongitudeWest] = useState<boolean>(false);
   const previousIsLongitudeWest = useRef(isLongitudeWest);
 
   useEffect(() => {
