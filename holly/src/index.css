@@ -265,7 +265,8 @@ select {
 
 .navigator-data-table,
 .navigator-location-table,
-.navigator-options-table {
+.navigator-options-table,
+.navigator-translation-table {
   border-collapse: collapse;
   margin: 4px 2px;
 }
@@ -275,19 +276,23 @@ select {
 .navigator-location-table th,
 .navigator-location-table td,
 .navigator-options-table th,
-.navigator-options-table td {
+.navigator-options-table td,
+.navigator-translation-table th,
+.navigator-translation-table td {
   padding: 0.4rem 0.75rem 0.4rem 0;
   text-align: left;
 }
 
 .navigator-data-table button,
-.navigator-location-table button {
+.navigator-location-table button,
+.navigator-translation-table button {
   font-size: inherit;
 }
 
 .navigator-data-table th,
 .navigator-location-table th,
-.navigator-options-table th {
+.navigator-options-table th,
+.navigator-translation-table th {
   color: var(--text-h);
   font-family: var(--heading);
   font-weight: 500;
@@ -295,7 +300,8 @@ select {
 
 .navigator-data-table td,
 .navigator-location-table td,
-.navigator-options-table td {
+.navigator-options-table td,
+.navigator-translation-table td {
   padding-left: 0.75rem;
 }
 
