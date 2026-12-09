@@ -3,7 +3,8 @@ import React from "react";
 
 // Mock primereact/api FIRST before anything else imports from primereact
 vi.mock("primereact/api", () => ({
-  PrimeReactProvider: ({ children }: any) => React.createElement(React.Fragment, {}, children),
+  PrimeReactProvider: ({ children }: any) =>
+    React.createElement(React.Fragment, {}, children),
 }));
 
 // Mock primereact/cascadeselect
@@ -33,7 +34,8 @@ vi.mock("primereact/cascadeselect", () => ({
         },
         "data-testid": "timezone-cascade-select",
       },
-      options && options.flatMap((group: any) => createOptions(group.zones || [])),
+      options &&
+        options.flatMap((group: any) => createOptions(group.zones || [])),
     );
   },
 }));
@@ -57,7 +59,10 @@ describe("Navigator", () => {
         });
       }
       if (url === "/api/lmst") {
-        return Promise.resolve({ ok: true, json: async () => ({ lmst: { value: 1.5, units: "hours" } }) });
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ lmst: { value: 1.5, units: "hours" } }),
+        });
       }
       if (url === "/api/gmst") {
         return Promise.resolve({
@@ -78,7 +83,10 @@ describe("Navigator", () => {
         });
       }
       if (url === "/api/last") {
-        return Promise.resolve({ ok: true, json: async () => ({ last: { value: 1.7, units: "hours" } }) });
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ last: { value: 1.7, units: "hours" } }),
+        });
       }
       return Promise.resolve({
         ok: true,
@@ -94,19 +102,35 @@ describe("Navigator", () => {
     expect(document.querySelector(".navigator-data-table")).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /^Time\b/ })).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Julian Day/ })).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /LMST/ })).toHaveTextContent("01:30:00.00");
-    expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent("01:30:00.00");
-    expect(screen.getByRole("row", { name: /GAST/ })).toHaveTextContent("01:36:00.00");
-    expect(screen.getByRole("row", { name: /LAST/ })).toHaveTextContent("01:42:00.00");
-    expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent("01°14'04.20\"");
+    expect(screen.getByRole("row", { name: /LMST/ })).toHaveTextContent(
+      "01:30:00.00",
+    );
+    expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent(
+      "01:30:00.00",
+    );
+    expect(screen.getByRole("row", { name: /GAST/ })).toHaveTextContent(
+      "01:36:00.00",
+    );
+    expect(screen.getByRole("row", { name: /LAST/ })).toHaveTextContent(
+      "01:42:00.00",
+    );
+    expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent(
+      "01°14'04.20\"",
+    );
 
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
-    expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent("1.50 hours");
-    expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent("1.23 degrees");
+    expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent(
+      "1.50 hours",
+    );
+    expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent(
+      "1.23 degrees",
+    );
 
     // Verify julian_day API was called
-    const calls = (fetchMock.mock.calls as any);
-    const julianDayCall = calls.find((call: any) => call[0] === "/api/julian_day");
+    const calls = fetchMock.mock.calls as any;
+    const julianDayCall = calls.find(
+      (call: any) => call[0] === "/api/julian_day",
+    );
     expect(julianDayCall).toBeDefined();
     if (julianDayCall && julianDayCall[1]) {
       expect(julianDayCall[1]).toMatchObject({
@@ -179,9 +203,9 @@ describe("Navigator", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Right ascension must be between 0 and 24 hours.",
     );
-    expect(
-      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
-    ).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec")).toBe(
+      false,
+    );
     fireEvent.change(initialRightAscensionInput, {
       target: { value: "24" },
     });
@@ -192,9 +216,9 @@ describe("Navigator", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Declination must be between -90 and 90 degrees.",
     );
-    expect(
-      fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec"),
-    ).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/eq2ec")).toBe(
+      false,
+    );
     fireEvent.change(declinationInput, {
       target: { value: "90" },
     });
@@ -218,12 +242,12 @@ describe("Navigator", () => {
         right_ascension: { value: 7.5, units: "hours" },
         declination: { value: -10, units: "degrees" },
       });
-      expect(
-        screen.getByLabelText("ecliptic_latitude (degrees)"),
-      ).toHaveValue(7.5);
-      expect(
-        screen.getByLabelText("ecliptic_longitude (degrees)"),
-      ).toHaveValue(-10);
+      expect(screen.getByLabelText("ecliptic_latitude (degrees)")).toHaveValue(
+        7.5,
+      );
+      expect(screen.getByLabelText("ecliptic_longitude (degrees)")).toHaveValue(
+        -10,
+      );
     });
 
     const observerLatitudeInput = screen.getByLabelText("Latitude");
@@ -232,11 +256,21 @@ describe("Navigator", () => {
     expect(observerLatitudeInput).toHaveAttribute("max", "90");
     expect(observerLongitudeInput).toHaveAttribute("min", "-180");
     expect(observerLongitudeInput).toHaveAttribute("max", "180");
+    expect(
+      document.querySelector(".navigator-observer-latitude-units"),
+    ).toHaveTextContent(`00°00'00.00"`);
+    expect(
+      document.querySelector(".navigator-observer-longitude-units"),
+    ).toHaveTextContent(`00°00'00.00"`);
     fireEvent.change(observerLatitudeInput, { target: { value: "40" } });
     fireEvent.change(observerLongitudeInput, { target: { value: "-74" } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "To horizontal" }),
-    );
+    expect(
+      document.querySelector(".navigator-observer-latitude-units"),
+    ).toHaveTextContent(`40°00'00.00"`);
+    expect(
+      document.querySelector(".navigator-observer-longitude-units"),
+    ).toHaveTextContent(`-74°00'00.00"`);
+    fireEvent.click(screen.getByRole("button", { name: "To horizontal" }));
 
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([url]) => url === "/api/eq2hz");
@@ -245,16 +279,14 @@ describe("Navigator", () => {
         "observer latitude": { value: 40, units: "degrees" },
         "observer longitude": { value: -74, units: "degrees" },
       });
-      expect(document.querySelector(".navigator-altitude-value")).toHaveTextContent(
-        "35°00'00.00",
-      );
+      expect(
+        document.querySelector(".navigator-altitude-value"),
+      ).toHaveTextContent("35°00'00.00");
       expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
     });
 
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Azimuth South" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
     });
@@ -388,9 +420,7 @@ describe("Navigator", () => {
         "observer latitude": { value: 40, units: "degrees" },
         "observer longitude": { value: -74, units: "degrees" },
       });
-      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(
-        7.5,
-      );
+      expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(7.5);
       expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(-10);
     });
   });
@@ -419,7 +449,10 @@ describe("Navigator", () => {
         });
       }
       if (url === "/api/era") {
-        return Promise.resolve({ ok: true, json: async () => ({ era: { value: 1.2, units: "degrees" } }) });
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ era: { value: 1.2, units: "degrees" } }),
+        });
       }
       if (url === "/api/last") {
         return Promise.resolve({
@@ -437,9 +470,12 @@ describe("Navigator", () => {
     render(<Navigator />);
 
     await waitFor(() => {
-      expect(fetchMock.mock.calls.filter(([url]) => url === "/api/lmst")).toHaveLength(1);
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === "/api/lmst"),
+      ).toHaveLength(1);
     });
-    const lmstCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/lmst");
+    const lmstCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => url === "/api/lmst");
     expect(
       JSON.parse(String(lmstCalls()[0][1]?.body))["observer longitude"],
     ).toEqual({
@@ -467,9 +503,7 @@ describe("Navigator", () => {
       }),
     );
     await waitFor(() => {
-      expect(
-        screen.getByLabelText("Longitude"),
-      ).toHaveValue(122.4194);
+      expect(screen.getByLabelText("Longitude")).toHaveValue(122.4194);
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
     });
     const latestLmstCall = lmstCalls()[lmstCalls().length - 1];
@@ -479,7 +513,9 @@ describe("Navigator", () => {
       value: -122.4194,
       units: "degrees",
     });
-    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/gmst")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === "/api/gmst"),
+    ).toHaveLength(1);
   });
 
   it("shows an API error when the request fails", async () => {
@@ -500,7 +536,9 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid datetime");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid datetime",
+    );
   });
 
   it("shows a clear message when the Navigator service is unavailable", async () => {
@@ -527,7 +565,9 @@ describe("Navigator", () => {
       return Promise.resolve({
         ok: false,
         json: async () => {
-          throw new SyntaxError(`Unexpected token '<', "<html> <h"... is not valid JSON`);
+          throw new SyntaxError(
+            `Unexpected token '<', "<html> <h"... is not valid JSON`,
+          );
         },
       });
     });
@@ -567,7 +607,10 @@ describe("Navigator", () => {
         });
       }
       if (url === "/api/era") {
-        return Promise.resolve({ ok: true, json: async () => ({ era: { value: 1.2, units: "degrees" } }) });
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ era: { value: 1.2, units: "degrees" } }),
+        });
       }
       if (url === "/api/last") {
         return Promise.resolve({
@@ -579,7 +622,12 @@ describe("Navigator", () => {
       julianDayRequests += 1;
       return Promise.resolve({
         ok: true,
-        json: async () => ({ julian_day: { value: 2461311.5 + julianDayRequests - 1, units: "days" } }),
+        json: async () => ({
+          julian_day: {
+            value: 2461311.5 + julianDayRequests - 1,
+            units: "days",
+          },
+        }),
       });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -591,7 +639,9 @@ describe("Navigator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark" }));
 
     expect(await screen.findByText("2461312.50 days")).toBeInTheDocument();
-    const julianDayCalls = fetchMock.mock.calls.filter(([url]) => url === "/api/julian_day");
+    const julianDayCalls = fetchMock.mock.calls.filter(
+      ([url]) => url === "/api/julian_day",
+    );
     expect(julianDayCalls).toHaveLength(2);
     expect(JSON.parse(String(julianDayCalls[1][1]?.body)).datetime).not.toBe(
       JSON.parse(String(julianDayCalls[0][1]?.body)).datetime,
@@ -614,7 +664,10 @@ describe("Navigator", () => {
         return Promise.resolve({ ok: true, json: async () => ({ gast: 1.6 }) });
       }
       if (url === "/api/era") {
-        return Promise.resolve({ ok: true, json: async () => ({ era: { value: 1.2, units: "degrees" } }) });
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ era: { value: 1.2, units: "degrees" } }),
+        });
       }
       if (url === "/api/last") {
         return Promise.resolve({ ok: true, json: async () => ({ last: 1.7 }) });
@@ -636,7 +689,9 @@ describe("Navigator", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<Navigator />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid datetime");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid datetime",
+    );
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     fireEvent.click(screen.getByRole("button", { name: "Mark" }));
@@ -676,7 +731,10 @@ describe("Navigator", () => {
                 city: "Argentina",
                 zone: "Argentina",
                 zones: [
-                  { city: "Buenos_Aires", code: "America/Argentina/Buenos_Aires" },
+                  {
+                    city: "Buenos_Aires",
+                    code: "America/Argentina/Buenos_Aires",
+                  },
                   { city: "Catamarca", code: "America/Argentina/Catamarca" },
                   { city: "Cordoba", code: "America/Argentina/Cordoba" },
                 ],
@@ -685,7 +743,10 @@ describe("Navigator", () => {
                 city: "Indiana",
                 zone: "Indiana",
                 zones: [
-                  { city: "Indianapolis", code: "America/Indiana/Indianapolis" },
+                  {
+                    city: "Indianapolis",
+                    code: "America/Indiana/Indianapolis",
+                  },
                   { city: "Knox", code: "America/Indiana/Knox" },
                   { city: "Marengo", code: "America/Indiana/Marengo" },
                   { city: "Petersburg", code: "America/Indiana/Petersburg" },
@@ -721,16 +782,26 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    expect(await screen.findByRole("option", { name: "New_York" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("option", { name: "New_York" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: "Buenos_Aires" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Indianapolis" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Indianapolis" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Winamac" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Louisville" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Monticello" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Louisville" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Monticello" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Beulah" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "New_Salem" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "New_Salem" }),
+    ).toBeInTheDocument();
   });
 
   it("updates the marked time when the timezone changes", async () => {
@@ -752,7 +823,9 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    const timezoneSelect = screen.getByTestId("timezone-cascade-select") as HTMLSelectElement;
+    const timezoneSelect = screen.getByTestId(
+      "timezone-cascade-select",
+    ) as HTMLSelectElement;
     fireEvent.change(timezoneSelect, {
       target: { value: "America/New_York" },
     });

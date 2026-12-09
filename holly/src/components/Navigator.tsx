@@ -38,7 +38,10 @@ function convertNorthAzimuthToSouth(value: number): number {
   return normalizeAzimuth(value + 180);
 }
 
-function convertLongitudeToBackendWest(value: number, isLongitudeWest: boolean): number {
+function convertLongitudeToBackendWest(
+  value: number,
+  isLongitudeWest: boolean,
+): number {
   return isLongitudeWest ? value : -value;
 }
 
@@ -54,7 +57,9 @@ function isTimezoneGroups(value: unknown): value is TimezoneGroup[] {
       return false;
     }
     if ("zones" in option) {
-      return Array.isArray(option.zones) && option.zones.every(isTimezoneOption);
+      return (
+        Array.isArray(option.zones) && option.zones.every(isTimezoneOption)
+      );
     }
     return "code" in option;
   }
@@ -185,10 +190,7 @@ function formatSiderealMeasurement(
     return formatDecimal(measurement.value, measurement.units, options);
   }
 
-  return formatDMSString(
-    decimalToDMS(measurement.value, options),
-    options,
-  );
+  return formatDMSString(decimalToDMS(measurement.value, options), options);
 }
 
 type ObserverLocationDisplayProps = {
@@ -204,6 +206,8 @@ type ObserverLocationDisplayProps = {
   observerLongitude: string;
   onObserverLatitudeChange: (value: string) => void;
   onObserverLongitudeChange: (value: string) => void;
+  decimalPlaces: number;
+  isDMSFormat: boolean;
 };
 
 function ObserverLocationDisplay({
@@ -219,7 +223,22 @@ function ObserverLocationDisplay({
   observerLongitude,
   onObserverLatitudeChange,
   onObserverLongitudeChange,
+  decimalPlaces,
+  isDMSFormat,
 }: ObserverLocationDisplayProps) {
+  const latitude =
+    observerLatitude.trim() === "" ? null : Number(observerLatitude);
+  const longitude =
+    observerLongitude.trim() === "" ? null : Number(observerLongitude);
+  const displayedLatitude =
+    latitude !== null && Number.isFinite(latitude)
+      ? { value: latitude, units: "degrees" }
+      : null;
+  const displayedLongitude =
+    longitude !== null && Number.isFinite(longitude)
+      ? { value: longitude, units: "degrees" }
+      : null;
+
   return (
     <>
       <div className="navigator-location-content">
@@ -236,7 +255,7 @@ function ObserverLocationDisplay({
                     Mark
                   </button>
                 </th>
-                <td>
+                <td colSpan={2}>
                   <DatePicker
                     className="date-time-picker"
                     selected={selectedDate}
@@ -282,7 +301,7 @@ function ObserverLocationDisplay({
                 <th scope="row">
                   <label htmlFor="navigator-timezone">Timezone</label>
                 </th>
-                <td>
+                <td colSpan={2}>
                   <CascadeSelect
                     value={currentTimezone}
                     options={ianaTimezones}
@@ -300,9 +319,7 @@ function ObserverLocationDisplay({
               </tr>
               <tr>
                 <th scope="row">
-                  <label htmlFor="navigator-observer-latitude">
-                    Latitude
-                  </label>
+                  <label htmlFor="navigator-observer-latitude">Latitude</label>
                 </th>
                 <td>
                   <input
@@ -319,7 +336,18 @@ function ObserverLocationDisplay({
                     placeholder="e.g. 37.7749"
                   />
                 </td>
-                <td>degrees</td>
+                <td className="navigator-observer-latitude-units">
+                  {displayedLatitude
+                    ? formatSiderealMeasurement(
+                        displayedLatitude,
+                        isDMSFormat,
+                        {
+                          hourFormat: false,
+                          decimalPlaces,
+                        },
+                      )
+                    : "TBD"}
+                </td>
               </tr>
               <tr>
                 <th scope="row">
@@ -342,7 +370,18 @@ function ObserverLocationDisplay({
                     placeholder="e.g. -122.4194"
                   />
                 </td>
-                <td>degrees</td>
+                <td className="navigator-observer-longitude-units">
+                  {displayedLongitude
+                    ? formatSiderealMeasurement(
+                        displayedLongitude,
+                        isDMSFormat,
+                        {
+                          hourFormat: false,
+                          decimalPlaces,
+                        },
+                      )
+                    : "TBD"}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -471,7 +510,6 @@ function SiderealTimeDisplay({
   );
 }
 
-
 type EcEqHzTranslationDisplayProps = {
   markedTime: string;
   observerLatitude: string;
@@ -488,10 +526,7 @@ type EcEqHzTranslationDisplayProps = {
     rightAscension: string,
     declination: string,
   ) => void;
-  onConvertHorizontalToEquatorial: (
-    altitude: string,
-    azimuth: string,
-  ) => void;
+  onConvertHorizontalToEquatorial: (altitude: string, azimuth: string) => void;
   rightAscension: TimestampedMeasurement | null;
   declination: TimestampedMeasurement | null;
   eclipticLatitude: TimestampedMeasurement | null;
@@ -818,15 +853,11 @@ function EcEqHzTranslationDisplay({
                   </tr>
                   <tr>
                     <th>Latitude</th>
-                    <td>
-                      {observerLatitude || "not set"}°
-                    </td>
+                    <td>{observerLatitude || "not set"}°</td>
                   </tr>
                   <tr>
                     <th>Longitude</th>
-                    <td>
-                      {observerLongitude || "not set"}°
-                    </td>
+                    <td>{observerLongitude || "not set"}°</td>
                   </tr>
                   <tr>
                     <th scope="row">Altitude</th>
@@ -1014,8 +1045,9 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [observerLatitude, setObserverLatitude] = useState<string>("0");
   const [observerLongitude, setObserverLongitude] = useState<string>("0");
 
-  const [julianDay, setJulianDay] =
-    useState<TimestampedMeasurement | null>(null);
+  const [julianDay, setJulianDay] = useState<TimestampedMeasurement | null>(
+    null,
+  );
   const [julianDayError, setJulianDayError] = useState<string | null>(null);
 
   const [gmst, setGmst] = useState<TimestampedMeasurement | null>(null);
@@ -1033,10 +1065,15 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [era, setEra] = useState<TimestampedMeasurement | null>(null);
   const [eraError, setEraError] = useState<string | null>(null);
 
-  const [rightAscension, setRightAscension] = useState<TimestampedMeasurement | null>(null);
-  const [declination, setDeclination] = useState<TimestampedMeasurement | null>(null);
-  const [eclipticLatitude, setEclipticLatitude] = useState<TimestampedMeasurement | null>(null);
-  const [eclipticLongitude, setEclipticLongitude] = useState<TimestampedMeasurement | null>(null);
+  const [rightAscension, setRightAscension] =
+    useState<TimestampedMeasurement | null>(null);
+  const [declination, setDeclination] = useState<TimestampedMeasurement | null>(
+    null,
+  );
+  const [eclipticLatitude, setEclipticLatitude] =
+    useState<TimestampedMeasurement | null>(null);
+  const [eclipticLongitude, setEclipticLongitude] =
+    useState<TimestampedMeasurement | null>(null);
   const [altitude, setAltitude] = useState<TimestampedMeasurement | null>(null);
   const [azimuth, setAzimuth] = useState<TimestampedMeasurement | null>(null);
   const [translationError, setTranslationError] = useState<string | null>(null);
@@ -1080,16 +1117,8 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       Number(observerLongitude || 0),
       isLongitudeWest,
     );
-    void fetchLMST(
-      markedTime,
-      backendLongitude,
-      () => isCurrentRequest,
-    );
-    void fetchLAST(
-      markedTime,
-      backendLongitude,
-      () => isCurrentRequest,
-    );
+    void fetchLMST(markedTime, backendLongitude, () => isCurrentRequest);
+    void fetchLAST(markedTime, backendLongitude, () => isCurrentRequest);
     return () => {
       isCurrentRequest = false;
     };
@@ -1317,7 +1346,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     }
   }
 
-async function fetchEc2Eq(
+  async function fetchEc2Eq(
     datetime: string,
     eclipticLatitude: number,
     eclipticLongitude: number,
@@ -1558,18 +1587,14 @@ async function fetchEc2Eq(
         coordinateNames[index] === "right_ascension" &&
         (coordinates[index] < 0 || coordinates[index] > 24)
       ) {
-        setTranslationError(
-          "Right ascension must be between 0 and 24 hours.",
-        );
+        setTranslationError("Right ascension must be between 0 and 24 hours.");
         return null;
       }
       if (
         coordinateNames[index] === "declination" &&
         (coordinates[index] < -90 || coordinates[index] > 90)
       ) {
-        setTranslationError(
-          "Declination must be between -90 and 90 degrees.",
-        );
+        setTranslationError("Declination must be between -90 and 90 degrees.");
         return null;
       }
       if (
@@ -1594,18 +1619,14 @@ async function fetchEc2Eq(
         coordinateNames[index] === "altitude" &&
         (coordinates[index] < -90 || coordinates[index] > 90)
       ) {
-        setTranslationError(
-          "Altitude must be between -90 and 90 degrees.",
-        );
+        setTranslationError("Altitude must be between -90 and 90 degrees.");
         return null;
       }
       if (
         coordinateNames[index] === "azimuth" &&
         (coordinates[index] < -360 || coordinates[index] > 360)
       ) {
-        setTranslationError(
-          "Azimuth must be between -360 and 360 degrees.",
-        );
+        setTranslationError("Azimuth must be between -360 and 360 degrees.");
         return null;
       }
     }
@@ -1714,7 +1735,11 @@ async function fetchEc2Eq(
   return (
     <div>
       {errors.length > 0 && (
-        <div className="navigator-error-messages" role="alert" aria-live="assertive">
+        <div
+          className="navigator-error-messages"
+          role="alert"
+          aria-live="assertive"
+        >
           <strong>Navigator error</strong>
           <ul>
             {errors.map((error) => (
@@ -1737,6 +1762,8 @@ async function fetchEc2Eq(
           observerLongitude={observerLongitude}
           onObserverLatitudeChange={setObserverLatitude}
           onObserverLongitudeChange={setObserverLongitude}
+          decimalPlaces={decimalPlaces}
+          isDMSFormat={isDMSFormat}
         />
       </div>
       <div className="starbug-card">
@@ -1819,18 +1846,18 @@ function ReferencesDisplay() {
   return (
     <>
       <div className="navigator-references-content">
-          <fieldset>
-            <legend>References</legend>
-            <ul>
-              {references.map((ref) => (
-                <li key={ref.url}>
-                  <a href={ref.url} target="_blank" rel="noopener noreferrer">
-                    {ref.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
+        <fieldset>
+          <legend>References</legend>
+          <ul>
+            {references.map((ref) => (
+              <li key={ref.url}>
+                <a href={ref.url} target="_blank" rel="noopener noreferrer">
+                  {ref.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
       </div>
     </>
   );
