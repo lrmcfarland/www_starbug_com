@@ -717,6 +717,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
+                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
@@ -739,6 +740,7 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
+                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
@@ -754,7 +756,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Right ascension</th>
+                    <th title="Right ascension" scope="row">RA</th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -783,7 +785,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Declination</th>
+                    <th title="Declination" scope="row">Dec</th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -812,6 +814,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
+                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
@@ -834,6 +837,7 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
+                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
