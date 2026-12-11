@@ -44,6 +44,8 @@ def add_timezone(tree: list[dict], parts: list[str], code: str) -> None:
     elif "zones" not in node:
         node["zone"] = city
         node["zones"] = []
+    else:
+        logging.warning(f"Unexpected node structure for {city}: {node}")
     add_timezone(node["zones"], parts[1:], code)
 
 
@@ -54,7 +56,12 @@ def timezones() -> str:
         str: JSON string of IANA timezones grouped by continent.
     """
     continents = {"Other": []}
-    for tz in available_timezones():
+    timezones = available_timezones() | {
+        f"Etc/GMT{sign}{offset}"
+        for sign, max_offset in (("+", 12), ("-", 14))
+        for offset in range(1, max_offset + 1)
+    }
+    for tz in timezones:
         if timezone_pattern.match(tz):
             parts = tz.split("/")
             if len(parts) == 1:

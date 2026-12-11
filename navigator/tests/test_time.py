@@ -54,6 +54,18 @@ class TestTimeZones:
         assert tzones[14]["zones"][40]["city"] == "UTC"
         assert tzones[14]["zones"][-1]["city"] == "Zulu"
 
+    def test_available_timezones_includes_nonzero_gmt_offsets(self, monkeypatch):
+        monkeypatch.setattr(navicomp.time, "available_timezones", lambda: {"UTC"})
+
+        tzones = json.loads(navicomp.time.timezones())
+        etc = next(zone for zone in tzones if zone["zone"] == "Etc")
+        timezone_codes = {zone["code"] for zone in etc["zones"]}
+
+        assert timezone_codes == {
+            *(f"Etc/GMT+{offset}" for offset in range(1, 13)),
+            *(f"Etc/GMT-{offset}" for offset in range(1, 15)),
+        }
+
     @pytest.mark.parametrize(
         ("a_datetime", "expected"),
         [
