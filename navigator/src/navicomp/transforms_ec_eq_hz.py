@@ -59,19 +59,19 @@ class Meeus:
             np.sin(λ_rad) * np.cos(ε_true_rad) - np.tan(β_rad) * np.sin(ε_true_rad),
             np.cos(λ_rad),
         )
-        δ_rad = np.arcsin(
-            np.sin(β_rad) * np.cos(ε_true_rad)
-            + np.cos(β_rad) * np.sin(ε_true_rad) * np.sin(λ_rad)
-        )
+        α_hrs = (np.degrees(α_rad) % 360.0) / 15.0
+        logging.debug(f"Meeus Ec2Eq RA {α_hrs} hours.")
 
-        logging.debug(f"Meeus Ec2Eq RA {np.degrees(α_rad) / 15.0} hours.")
-        logging.debug(f"Meeus Ec2Eq declination {np.degrees(δ_rad)} degrees.")
+        δ_sin = np.sin(β_rad) * np.cos(ε_true_rad) + np.cos(β_rad) * np.sin(
+            ε_true_rad
+        ) * np.sin(λ_rad)
+        δ_rad = np.arcsin(δ_sin)
+        δ_deg = float(np.degrees(δ_rad))
+        logging.debug(f"Meeus Ec2Eq declination {δ_deg} degrees.")
 
         return {
-            "right_ascension": ValueWithUnits(
-                value=np.degrees(α_rad) / 15.0, units="hours"
-            ),
-            "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
+            "right_ascension": ValueWithUnits(value=α_hrs, units="hours"),
+            "declination": ValueWithUnits(value=δ_deg, units="degrees"),
         }
 
     @staticmethod
@@ -103,22 +103,19 @@ class Meeus:
             np.sin(α_rad) * np.cos(ε_true_rad) + np.tan(δ_rad) * np.sin(ε_true_rad),
             np.cos(α_rad),
         )
-        β_rad = np.arcsin(
-            np.sin(δ_rad) * np.cos(ε_true_rad)
-            - np.cos(δ_rad) * np.sin(ε_true_rad) * np.sin(α_rad)
-        )
+        λ_deg = np.degrees(λ_rad) % 360.0
+        logging.debug(f"Meeus Eq2Ec longitude {λ_deg}.")
 
-        logging.debug(
-            f"Meeus Eq2Ec longitude {np.degrees(λ_rad)} latitude {np.degrees(β_rad)}"
-        )
+        β_sin = np.sin(δ_rad) * np.cos(ε_true_rad) - np.cos(δ_rad) * np.sin(
+            ε_true_rad
+        ) * np.sin(α_rad)
+        β_rad = np.arcsin(β_sin)
+        β_deg = float(np.degrees(β_rad))
+        logging.debug(f"Meeus Eq2Ec latitude {β_deg}")
 
         return {
-            "ecliptic_longitude": ValueWithUnits(
-                value=np.degrees(λ_rad), units="degrees"
-            ),
-            "ecliptic_latitude": ValueWithUnits(
-                value=np.degrees(β_rad), units="degrees"
-            ),
+            "ecliptic_longitude": ValueWithUnits(value=λ_deg, units="degrees"),
+            "ecliptic_latitude": ValueWithUnits(value=β_deg, units="degrees"),
         }
 
     @staticmethod
@@ -161,18 +158,20 @@ class Meeus:
         A_rad = np.arctan2(
             np.sin(H_rad), np.cos(H_rad) * np.sin(φ_rad) - np.tan(δ_rad) * np.cos(φ_rad)
         )
+        A_deg = (np.degrees(A_rad) % 360.0)
+        logging.debug(f"Meeus Eq2Hz azimuth {degrees_to_dms(A_deg)}")
 
-        h_rad = np.arcsin(
+        h_sin = (
             np.sin(φ_rad) * np.sin(δ_rad)
             + np.cos(φ_rad) * np.cos(δ_rad) * np.cos(H_rad)
         )
-
-        logging.debug(f"Meeus Eq2Hz azimuth {degrees_to_dms(np.degrees(A_rad))}")
-        logging.debug(f"Meeus Eq2Hz altitude {degrees_to_dms(np.degrees(h_rad))}")
+        h_rad = np.arcsin(h_sin)
+        h_deg = float(np.degrees(h_rad))
+        logging.debug(f"Meeus Eq2Hz altitude {degrees_to_dms(h_deg)}")
 
         return {
-            "azimuth": ValueWithUnits(value=np.degrees(A_rad), units="degrees"),
-            "altitude": ValueWithUnits(value=np.degrees(h_rad), units="degrees"),
+            "azimuth": ValueWithUnits(value=A_deg, units="degrees"),
+            "altitude": ValueWithUnits(value=h_deg, units="degrees"),
         }
 
     @staticmethod
@@ -212,18 +211,18 @@ class Meeus:
         H_rad = np.arctan2(
             np.sin(A_rad), np.cos(A_rad) * np.sin(φ_rad) + np.tan(h_rad) * np.cos(φ_rad)
         )
+        α_hrs = (θ_hrs - L_hrs - np.degrees(H_rad) / 15.0) % 24.0
+        logging.debug(f"Meeus Hz2Eq RA {hours_to_hms(α_hrs)}")
 
-        δ_rad = np.arcsin(
+        δ_sin = (
             np.sin(φ_rad) * np.sin(h_rad)
             - np.cos(φ_rad) * np.cos(h_rad) * np.cos(A_rad)
         )
-
-        α_hrs = (θ_hrs - L_hrs - np.degrees(H_rad) / 15.0) % 24.0
-
-        logging.debug(f"Meeus Hz2Eq RA {hours_to_hms(α_hrs)}")
-        logging.debug(f"Meeus Hz2Eq declination {degrees_to_dms(h_rad)}")
+        δ_rad = np.arcsin(δ_sin)
+        δ_deg = float(np.degrees(δ_rad))
+        logging.debug(f"Meeus Hz2Eq declination {degrees_to_dms(δ_deg)}")
 
         return {
             "right_ascension": ValueWithUnits(value=α_hrs, units="hours"),
-            "declination": ValueWithUnits(value=np.degrees(δ_rad), units="degrees"),
+            "declination": ValueWithUnits(value=δ_deg, units="degrees"),
         }

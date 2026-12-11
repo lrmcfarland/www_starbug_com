@@ -50,6 +50,16 @@ class TestTransformsEcEqHzMeeus:
                 },
                 1e-2,
             ),  # Meeus: 2nd p. 95, 13.a, guessing at the date.
+            (
+                ValueWithUnits(value=18, units="hours"),
+                ValueWithUnits(value=-23.443580553094876, units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                {
+                    "ecliptic_longitude": ValueWithUnits(value=270, units="degrees"),
+                    "ecliptic_latitude": ValueWithUnits(value=0, units="degrees"),
+                },
+                1e-10,
+            ),
         ],
     )
     def test_eq2ec(
@@ -103,6 +113,18 @@ class TestTransformsEcEqHzMeeus:
                 },
                 1e-2,
             ),  # Meeus: 2nd p. 95, 13.a, guessing at the date in reverse.
+            (
+                ValueWithUnits(value=-90, units="degrees"),
+                ValueWithUnits(value=0, units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                {
+                    "right_ascension": ValueWithUnits(value=18, units="hours"),
+                    "declination": ValueWithUnits(
+                        value=-23.443580553094876, units="degrees"
+                    ),
+                },
+                1e-12,
+            ),
         ],
     )
     def test_ec2eq(
@@ -150,6 +172,18 @@ class TestTransformsEcEqHzMeeus:
                 },
                 1e-3,
             ),  # Meeus ex. 13.b with simplified obliquity.
+            (
+                ValueWithUnits(value=0, units="hours"),
+                ValueWithUnits(value=90, units="degrees"),
+                ValueWithUnits(value=38.9213889, units="degrees"),
+                ValueWithUnits(value=77.0656, units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                {
+                    "azimuth": ValueWithUnits(value=180, units="degrees"),
+                    "altitude": ValueWithUnits(value=38.9213889, units="degrees"),
+                },
+                1e-10,
+            ),
         ],
     )
     def test_eq2hz(
@@ -201,6 +235,20 @@ class TestTransformsEcEqHzMeeus:
                 },
                 1e-4,
             ),  # Meeus ex. 13.b with simplified obliquity in reverse.
+            (
+                ValueWithUnits(value=370, units="degrees"),
+                ValueWithUnits(value=90, units="degrees"),
+                ValueWithUnits(value=90, units="degrees"),
+                ValueWithUnits(value=0, units="degrees"),
+                datetime.datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
+                {
+                    "right_ascension": ValueWithUnits(
+                        value=8.249124525552263, units="hours"
+                    ),
+                    "declination": ValueWithUnits(value=90, units="degrees"),
+                },
+                1e-10,
+            ),
         ],
     )
     def test_hz2eq(
