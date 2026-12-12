@@ -8,7 +8,7 @@ import pytest
 
 from navicomp import ValueWithUnits
 import navicomp.time
-from navicomp.transforms import dms_to_degrees
+from navicomp.transforms_units import dms_to_degrees
 
 
 class TestTimeZones:

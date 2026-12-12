@@ -1,10 +1,10 @@
-"""tests for navicomp.transforms module."""
+"""tests for navicomp.transforms_units module."""
 
 import numpy as np
 import pytest
 
 from navicomp import ValueWithUnits
-from navicomp.transforms import (
+from navicomp.transforms_units import (
     degrees_to_dms,
     dms_to_degrees,
     hms_to_hours,
