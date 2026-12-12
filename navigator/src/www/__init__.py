@@ -29,6 +29,116 @@ def create_app(config_class=None):
     def api_hello():
         return "Hello, starbug API!"
 
+    @app.route("/api/ec2eq", methods=["POST"])
+    def api_ec2eq():
+        """Convert ecliptic to equatorial coordinates.
+
+        Args a JSON payload with
+            ecliptic_longitude as ValueWithUnits
+            ecliptic_latitude as ValueWithUnits
+            datetime (datetime): datetime of observation.
+
+        Returns a JSON response with
+            right_ascension
+            declination
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "ecliptic_longitude", "ecliptic_latitude")
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Ec2Eq(
+                data.get("ecliptic_longitude", 0.0),
+                data.get("ecliptic_latitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/eq2ec", methods=["POST"])
+    def api_eq2ec():
+        """Convert equatorial to ecliptic coordinates.
+
+        Args a JSON payload with
+            right_ascension as ValueWithUnits
+            declination as ValueWithUnits
+            datetime (datetime): datetime of observation.
+
+        Returns a JSON response with
+            ecliptic_longitude
+            ecliptic_latitude
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "right_ascension", "declination")
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Eq2Ec(
+                data.get("right_ascension", 0.0),
+                data.get("declination", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/eq2hz", methods=["POST"])
+    def api_eq2hz():
+        """Convert equatorial to horizontal equatorial coordinates.
+
+        Args a JSON payload with
+            Right Ascension as ValueWithUnits.
+            Declination as ValueWithUnits.
+            Observer's latitude as ValueWithUnits.
+            Observer's longitude as ValueWithUnits.
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with.
+            Azimuth measured westward from south
+            Altitude positive above the horizon.
+        """
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data,
+            (
+                "datetime",
+                "right_ascension",
+                "declination",
+                "observer latitude",
+                "observer longitude",
+            ),
+        )
+        if error_response is not None:
+            return error_response
+
+        datetime_str = data["datetime"]
+        try:
+            api_datetime = datetime.datetime.fromisoformat(datetime_str)
+            result = Meeus.Eq2Hz(
+                data.get("right_ascension", 0.0),
+                data.get("declination", 0.0),
+                data.get("observer latitude", 0.0),
+                data.get("observer longitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
     @app.route("/api/era", methods=["POST"])
     def api_era():
         """Calculate Earth Rotation Angle (ERA) in degrees from a datetime.
@@ -89,16 +199,32 @@ def create_app(config_class=None):
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    @app.route("/api/lmst", methods=["POST"])
-    def api_lmst():
-        """Calculate Local Mean Sidereal Time (LMST) in hours from a datetime.
-        Expects a JSON payload with a 'datetime' key.
-        Returns a JSON response with the LMST or an error message.
+    @app.route("/api/hz2eq", methods=["POST"])
+    def api_hz2eq():
+        """Convert horizontal to equatorial equatorial coordinates.
+
+        Args a JSON payload with
+            Azimuth measured westward from south
+            Altitude positive above the horizon.
+            Observer's latitude as ValueWithUnits.
+            Observer's longitude as ValueWithUnits.
+            a_datetime (datetime): datetime of observation.
+
+        Returns a JSON response with.
+            Right Ascension as ValueWithUnits.
+            Declination as ValueWithUnits.
         """
         data = request.get_json()
 
         error_response = _validate_required_fields(
-            data, ("datetime", "observer longitude")
+            data,
+            (
+                "datetime",
+                "azimuth",
+                "altitude",
+                "observer latitude",
+                "observer longitude",
+            ),
         )
         if error_response is not None:
             return error_response
@@ -106,30 +232,14 @@ def create_app(config_class=None):
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            lmst = time.USN.LMST(api_datetime, data.get("observer longitude", 0.0))
-            return jsonify({"lmst": lmst})
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/api/last", methods=["POST"])
-    def api_last():
-        """Calculate Local Apparent Sidereal Time (LAST) in hours from a datetime.
-        Expects a JSON payload with a 'datetime' key.
-        Returns a JSON response with the LAST or an error message.
-        """
-        data = request.get_json()
-
-        error_response = _validate_required_fields(
-            data, ("datetime", "observer longitude")
-        )
-        if error_response is not None:
-            return error_response
-
-        datetime_str = data["datetime"]
-        try:
-            api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            last = time.USN.LAST(api_datetime, data.get("observer longitude", 0.0))
-            return jsonify({"last": last})
+            result = Meeus.Hz2Eq(
+                data.get("azimuth", 0.0),
+                data.get("altitude", 0.0),
+                data.get("observer latitude", 0.0),
+                data.get("observer longitude", 0.0),
+                api_datetime,
+            )
+            return jsonify(result)
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
@@ -172,23 +282,16 @@ def create_app(config_class=None):
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    @app.route("/api/eq2ec", methods=["POST"])
-    def api_eq2ec():
-        """Convert equatorial to ecliptic coordinates.
-
-        Args a JSON payload with
-            right_ascension as ValueWithUnits
-            declination as ValueWithUnits
-            datetime (datetime): datetime of observation.
-
-        Returns a JSON response with
-            ecliptic_longitude
-            ecliptic_latitude
+    @app.route("/api/last", methods=["POST"])
+    def api_last():
+        """Calculate Local Apparent Sidereal Time (LAST) in hours from a datetime.
+        Expects a JSON payload with a 'datetime' key.
+        Returns a JSON response with the LAST or an error message.
         """
         data = request.get_json()
 
         error_response = _validate_required_fields(
-            data, ("datetime", "right_ascension", "declination")
+            data, ("datetime", "observer longitude")
         )
         if error_response is not None:
             return error_response
@@ -196,32 +299,21 @@ def create_app(config_class=None):
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            result = Meeus.Eq2Ec(
-                data.get("right_ascension", 0.0),
-                data.get("declination", 0.0),
-                api_datetime,
-            )
-            return jsonify(result)
+            last = time.USN.LAST(api_datetime, data.get("observer longitude", 0.0))
+            return jsonify({"last": last})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    @app.route("/api/ec2eq", methods=["POST"])
-    def api_ec2eq():
-        """Convert ecliptic to equatorial coordinates.
-
-        Args a JSON payload with
-            ecliptic_longitude as ValueWithUnits
-            ecliptic_latitude as ValueWithUnits
-            datetime (datetime): datetime of observation.
-
-        Returns a JSON response with
-            right_ascension
-            declination
+    @app.route("/api/lmst", methods=["POST"])
+    def api_lmst():
+        """Calculate Local Mean Sidereal Time (LMST) in hours from a datetime.
+        Expects a JSON payload with a 'datetime' key.
+        Returns a JSON response with the LMST or an error message.
         """
         data = request.get_json()
 
         error_response = _validate_required_fields(
-            data, ("datetime", "ecliptic_longitude", "ecliptic_latitude")
+            data, ("datetime", "observer longitude")
         )
         if error_response is not None:
             return error_response
@@ -229,100 +321,8 @@ def create_app(config_class=None):
         datetime_str = data["datetime"]
         try:
             api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            result = Meeus.Ec2Eq(
-                data.get("ecliptic_longitude", 0.0),
-                data.get("ecliptic_latitude", 0.0),
-                api_datetime,
-            )
-            return jsonify(result)
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/api/eq2hz", methods=["POST"])
-    def api_eq2hz():
-        """Convert equatorial to horizontal equatorial coordinates.
-
-        Args a JSON payload with
-            Right Ascension as ValueWithUnits.
-            Declination as ValueWithUnits.
-            Observer's latitude as ValueWithUnits.
-            Observer's longitude as ValueWithUnits.
-            a_datetime (datetime): datetime of observation.
-
-        Returns a JSON response with.
-            Azimuth measured westward from south
-            Altitude positive above the horizon.
-        """
-        data = request.get_json()
-
-        error_response = _validate_required_fields(
-            data,
-            (
-                "datetime",
-                "right_ascension",
-                "declination",
-                "observer latitude",
-                "observer longitude",
-            ),
-        )
-        if error_response is not None:
-            return error_response
-
-        datetime_str = data["datetime"]
-        try:
-            api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            result = Meeus.Eq2Hz(
-                data.get("right_ascension", 0.0),
-                data.get("declination", 0.0),
-                data.get("observer latitude", 0.0),
-                data.get("observer longitude", 0.0),
-                api_datetime,
-            )
-            return jsonify(result)
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/api/hz2eq", methods=["POST"])
-    def api_hz2eq():
-        """Convert horizontal to equatorial equatorial coordinates.
-
-        Args a JSON payload with
-            Azimuth measured westward from south
-            Altitude positive above the horizon.
-            Observer's latitude as ValueWithUnits.
-            Observer's longitude as ValueWithUnits.
-            a_datetime (datetime): datetime of observation.
-
-        Returns a JSON response with.
-            Right Ascension as ValueWithUnits.
-            Declination as ValueWithUnits.
-        """
-        data = request.get_json()
-
-        error_response = _validate_required_fields(
-            data,
-            (
-                "datetime",
-                "azimuth",
-                "altitude",
-                "observer latitude",
-                "observer longitude",
-            ),
-        )
-        if error_response is not None:
-            return error_response
-
-        datetime_str = data["datetime"]
-        try:
-            api_datetime = datetime.datetime.fromisoformat(datetime_str)
-            result = Meeus.Hz2Eq(
-                data.get("azimuth", 0.0),
-                data.get("altitude", 0.0),
-                data.get("observer latitude", 0.0),
-                data.get("observer longitude", 0.0),
-                api_datetime,
-            )
-            return jsonify(result)
+            lmst = time.USN.LMST(api_datetime, data.get("observer longitude", 0.0))
+            return jsonify({"lmst": lmst})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 

@@ -158,12 +158,11 @@ class Meeus:
         A_rad = np.arctan2(
             np.sin(H_rad), np.cos(H_rad) * np.sin(φ_rad) - np.tan(δ_rad) * np.cos(φ_rad)
         )
-        A_deg = (np.degrees(A_rad) % 360.0)
+        A_deg = np.degrees(A_rad) % 360.0
         logging.debug(f"Meeus Eq2Hz azimuth {degrees_to_dms(A_deg)}")
 
-        h_sin = (
-            np.sin(φ_rad) * np.sin(δ_rad)
-            + np.cos(φ_rad) * np.cos(δ_rad) * np.cos(H_rad)
+        h_sin = np.sin(φ_rad) * np.sin(δ_rad) + np.cos(φ_rad) * np.cos(δ_rad) * np.cos(
+            H_rad
         )
         h_rad = np.arcsin(h_sin)
         h_deg = float(np.degrees(h_rad))
@@ -214,9 +213,8 @@ class Meeus:
         α_hrs = (θ_hrs - L_hrs - np.degrees(H_rad) / 15.0) % 24.0
         logging.debug(f"Meeus Hz2Eq RA {hours_to_hms(α_hrs)}")
 
-        δ_sin = (
-            np.sin(φ_rad) * np.sin(h_rad)
-            - np.cos(φ_rad) * np.cos(h_rad) * np.cos(A_rad)
+        δ_sin = np.sin(φ_rad) * np.sin(h_rad) - np.cos(φ_rad) * np.cos(h_rad) * np.cos(
+            A_rad
         )
         δ_rad = np.arcsin(δ_sin)
         δ_deg = float(np.degrees(δ_rad))

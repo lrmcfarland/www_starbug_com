@@ -55,24 +55,66 @@ def dms_to_degrees(degrees: int, minutes: int, seconds: float) -> float:
     return sign * (abs(degrees) + abs(minutes) / 60.0 + abs(seconds) / 3600.0)
 
 
-def hms_to_hours(hours: int, minutes: int, seconds: float) -> float:
-    """Convert hours, minutes, and seconds to decimal hours.
+def find_days(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
+    """Find the days in the ValueWithUnits.
 
     Args:
-        hours (int): hours, e.g. Right Ascension
-        minutes (int): minutes
-        seconds (float): seconds.
+        vwu (ValueWithUnits): a value with units
+        emsg (str): message to raise
+
+    Returns:
+        value in decimal days.
+
+    Raises: Error if not supported
     """
-    return dms_to_degrees(degrees=hours, minutes=minutes, seconds=seconds)
+    if vwu["units"].lower() == "days":
+        return vwu["value"]
+    else:
+        raise Error(f"{emsg} values must be in days.")
 
 
-def hours_to_hms(hours: float) -> tuple[int, int, float]:
-    """Convert degrees into hours into hours, minutes, and seconds.
+def find_degrees(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
+    """Find the degrees in the ValueWithUnits.
 
     Args:
-        hours (float): degrees.
+        vwu (ValueWithUnits): a value with units
+        emsg (str): message to raise
+
+    Returns:
+        value in degrees
+
+    Raises: Error if not supported
     """
-    return degrees_to_dms(degrees=hours)
+    if vwu["units"].lower() == "radians" or vwu["units"].lower() == "rad":
+        return np.degrees(vwu["value"])
+    elif vwu["units"].lower() == "degrees" or vwu["units"].lower() == "deg":
+        return vwu["value"]
+    elif vwu["units"].lower() == "hours" or vwu["units"].lower() == "hrs":
+        return 15.0 * vwu["value"]
+    else:
+        raise Error(f"{emsg} values must be in radians, degrees or hours.")
+
+
+def find_hours(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
+    """Find the hours in the ValueWithUnits.
+
+    Args:
+        vwu (ValueWithUnits): a value with units
+        emsg (str): message to raise
+
+    Returns:
+        value in decimal hours
+
+    Raises: Error if not supported
+    """
+    if vwu["units"].lower() == "radians" or vwu["units"].lower() == "rad":
+        return np.degrees(vwu["value"]) / 15
+    elif vwu["units"].lower() == "degrees" or vwu["units"].lower() == "deg":
+        return vwu["value"] / 15
+    elif vwu["units"].lower() == "hours" or vwu["units"].lower() == "hrs":
+        return vwu["value"]
+    else:
+        raise Error(f"{emsg} values must be in radians, degrees or hours.")
 
 
 def find_radians(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
@@ -97,63 +139,27 @@ def find_radians(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
         raise Error(f"{emsg} values must be in radians, degrees or hours.")
 
 
-def find_degrees(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
-    """Find the hours in the ValueWithUnits.
+def hms_to_hours(hours: int, minutes: int, seconds: float) -> float:
+    """Convert hours, minutes, and seconds to decimal hours.
 
     Args:
-        vwu (ValueWithUnits): a value with units
-        emsg (str): message to raise
+        hours (int): hours, e.g. Right Ascension
+        minutes (int): minutes
+        seconds (float): seconds.
 
     Returns:
-        value in radians
-
-    Raises: Error if not supported
+        float: The equivalent decimal hours.
     """
-    if vwu["units"].lower() == "radians" or vwu["units"].lower() == "rad":
-        return np.degrees(vwu["value"])
-    elif vwu["units"].lower() == "degrees" or vwu["units"].lower() == "deg":
-        return vwu["value"]
-    elif vwu["units"].lower() == "hours" or vwu["units"].lower() == "hrs":
-        return 15.0 * vwu["value"]
-    else:
-        raise Error(f"{emsg} values must be in radians, degrees or hours.")
+    return dms_to_degrees(degrees=hours, minutes=minutes, seconds=seconds)
 
 
-def find_hours(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
-    """Find the hours in the ValueWithUnits.
+def hours_to_hms(hours: float) -> tuple[int, int, float]:
+    """Convert decimal hours into hours, minutes, and seconds.
 
     Args:
-        vwu (ValueWithUnits): a value with units
-        emsg (str): message to raise
+        hours (float): decimal hours.
 
     Returns:
-        value in radians
-
-    Raises: Error if not supported
+        tuple[int, int, float]: The equivalent hours, minutes, and seconds.
     """
-    if vwu["units"].lower() == "radians" or vwu["units"].lower() == "rad":
-        return np.degrees(vwu["value"]) / 15
-    elif vwu["units"].lower() == "degrees" or vwu["units"].lower() == "deg":
-        return vwu["value"] / 15
-    elif vwu["units"].lower() == "hours" or vwu["units"].lower() == "hrs":
-        return vwu["value"]
-    else:
-        raise Error(f"{emsg} values must be in radians, degrees or hours.")
-
-
-def find_days(vwu: ValueWithUnits, emsg: str = "Unsupported") -> float:
-    """Find the days in the ValueWithUnits.
-
-    Args:
-        vwu (ValueWithUnits): a value with units
-        emsg (str): message to raise
-
-    Returns:
-        value in radians
-
-    Raises: Error if not supported
-    """
-    if vwu["units"].lower() == "days":
-        return vwu["value"]
-    else:
-        raise Error(f"{emsg} values must be in days.")
+    return degrees_to_dms(degrees=hours)
