@@ -202,6 +202,7 @@ type ObserverLocationDisplayProps = {
   ianaTimezones: TimezoneGroup[];
   handleTimezoneChange: (timezone: string) => void;
   setMarkedTime: (value: string) => void;
+  handleMarkCurrentLocation: () => void;
   observerLatitude: string;
   observerLongitude: string;
   onObserverLatitudeChange: (value: string) => void;
@@ -219,6 +220,7 @@ function ObserverLocationDisplay({
   ianaTimezones,
   handleTimezoneChange,
   setMarkedTime,
+  handleMarkCurrentLocation,
   observerLatitude,
   observerLongitude,
   onObserverLatitudeChange,
@@ -316,6 +318,16 @@ function ObserverLocationDisplay({
                     className="navigator-timezone-select"
                   />
                 </td>
+              </tr>
+              <tr>
+                <th scope="row" colSpan={2}>
+                  <button
+                    title="Mark Current Location"
+                    onClick={handleMarkCurrentLocation}
+                  >
+                    Current Location
+                  </button>
+                </th>
               </tr>
               <tr>
                 <th scope="row">
@@ -559,7 +571,8 @@ function EcEqHzTranslationDisplay({
   const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
   const [declinationInput, setDeclinationInput] = useState("89.2641");
   const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("66.1015");
-  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("88.5676");
+  const [eclipticLongitudeInput, setEclipticLongitudeInput] =
+    useState("88.5676");
   const [altitudeInput, setAltitudeInput] = useState("0");
   const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
@@ -756,7 +769,9 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th title="Right ascension" scope="row">RA</th>
+                    <th title="Right ascension" scope="row">
+                      RA
+                    </th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -785,7 +800,9 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th title="Declination" scope="row">Dec</th>
+                    <th title="Declination" scope="row">
+                      Dec
+                    </th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -918,7 +935,10 @@ function EcEqHzTranslationDisplay({
                     <td>
                       {observerLatitude && observerLatitude.trim() !== ""
                         ? formatSiderealMeasurement(
-                            { value: Number(observerLatitude), units: "degrees" },
+                            {
+                              value: Number(observerLatitude),
+                              units: "degrees",
+                            },
                             isDMSFormat,
                             {
                               hourFormat: false,
@@ -933,7 +953,10 @@ function EcEqHzTranslationDisplay({
                     <td>
                       {observerLongitude && observerLongitude.trim() !== ""
                         ? formatSiderealMeasurement(
-                            { value: Number(observerLongitude), units: "degrees" },
+                            {
+                              value: Number(observerLongitude),
+                              units: "degrees",
+                            },
                             isDMSFormat,
                             {
                               hourFormat: false,
@@ -1031,7 +1054,9 @@ function OptionsDisplay({
               <tr>
                 <th scope="row">
                   <label htmlFor="longitudeWestToggle">
-                    Observer Longitude<br />Positive West
+                    Observer Longitude
+                    <br />
+                    Positive West
                   </label>
                 </th>
                 <td>
@@ -1165,6 +1190,16 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       MARKED_TIME_FORMAT,
     );
     setMarkedTime(timestamp);
+  }
+
+  function handleMarkCurrentLocation() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition((position) => {
+        const { latitude, longitude } = position.coords;
+        setObserverLatitude(String(latitude));
+        setObserverLongitude(String(longitude));
+      });
+    }
   }
 
   async function getIANAtimezones() {
@@ -1784,6 +1819,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           ianaTimezones={ianaTimezones}
           handleTimezoneChange={handleTimezoneChange}
           setMarkedTime={setMarkedTime}
+          handleMarkCurrentLocation={handleMarkCurrentLocation}
           markedTime={markedTime}
           observerLatitude={observerLatitude}
           observerLongitude={observerLongitude}

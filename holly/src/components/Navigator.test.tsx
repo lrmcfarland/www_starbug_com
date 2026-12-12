@@ -524,6 +524,91 @@ describe("Navigator", () => {
     ).toHaveLength(1);
   });
 
+  it("marks the current geolocation as the observer location", async () => {
+    const getCurrentPosition = vi.fn(
+      (success: (position: GeolocationPosition) => void) => {
+        success({
+          coords: {
+            latitude: 37.7749,
+            longitude: -122.4194,
+          } as GeolocationCoordinates,
+        } as GeolocationPosition);
+      },
+    );
+    vi.stubGlobal("navigator", {
+      geolocation: { getCurrentPosition },
+    });
+
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
+      if (url === "/api/timezones") {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url === "/api/lmst") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ lmst: { value: 1.5, units: "hours" } }),
+        });
+      }
+      if (url === "/api/last") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ last: { value: 1.7, units: "hours" } }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          julian_day: { value: 2461311.5, units: "days" },
+        }),
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
+
+    expect(getCurrentPosition).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("Latitude")).toHaveValue(37.7749);
+    expect(screen.getByLabelText("Longitude")).toHaveValue(-122.4194);
+
+    await waitFor(() => {
+      const lmstCalls = fetchMock.mock.calls.filter(
+        ([url]) => url === "/api/lmst",
+      );
+      const latestCall = lmstCalls[lmstCalls.length - 1];
+      expect(
+        JSON.parse(String(latestCall?.[1]?.body))["observer longitude"],
+      ).toEqual({
+        value: 122.4194,
+        units: "degrees",
+      });
+    });
+  });
+
+  it("does nothing when geolocation is unavailable", () => {
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url === "/api/timezones") {
+          return Promise.resolve({ ok: true, json: async () => [] });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({}),
+        });
+      }),
+    );
+
+    render(<Navigator />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
+
+    expect(screen.getByLabelText("Latitude")).toHaveValue(0);
+    expect(screen.getByLabelText("Longitude")).toHaveValue(0);
+  });
+
   it("shows an API error when the request fails", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url === "/api/timezones") {
