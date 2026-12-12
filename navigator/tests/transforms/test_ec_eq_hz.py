@@ -6,9 +6,9 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from navicomp import ValueWithUnits
-from navicomp.transforms_ec_eq_hz import Meeus
-from navicomp.transforms_units import dms_to_degrees, hms_to_hours
-from navicomp.transforms_units import Error as TransformError
+from navicomp.transforms.ec_eq_hz import Meeus
+from navicomp.transforms.units import dms_to_degrees, hms_to_hours
+from navicomp.transforms.units import Error as TransformError
 
 
 class TestTransformsEcEqHzMeeus:

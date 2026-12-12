@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import numpy as np
 
 from navicomp import ValueWithUnits
-from navicomp.transforms_units import (
+from navicomp.transforms.units import (
     dms_to_degrees,
     degrees_to_dms,
     hours_to_hms,

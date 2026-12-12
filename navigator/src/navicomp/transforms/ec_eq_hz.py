@@ -7,7 +7,7 @@ import os
 import numpy as np
 
 from navicomp import ValueWithUnits, time
-from navicomp.transforms_units import find_radians, find_hours, hours_to_hms, degrees_to_dms
+from navicomp.transforms.units import find_radians, find_hours, hours_to_hms, degrees_to_dms
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
