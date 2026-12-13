@@ -223,6 +223,51 @@ class TestERA:
         assert "error" in data
 
 
+class TestObliquityAPI:
+
+    def test_valid_obliquity(self, app):
+        response = app.test_client().post(
+            "/api/obliquity",
+            json={"datetime": "1987-04-10T19:21:00+00:00"},
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+
+        assert data["obliquity_mean"]["units"] == "degrees"
+        assert data["obliquity_mean"]["value"] == pytest.approx(
+            23.44094620360714, abs=1e-9
+        )
+        assert data["obliquity_true"]["units"] == "degrees"
+        assert data["obliquity_true"]["value"] == pytest.approx(
+            23.443580553094874, abs=1e-9
+        )
+        assert data["nutation"]["nutation_longitude"]["units"] == "degrees"
+        assert data["nutation"]["nutation_longitude"]["value"] == pytest.approx(
+            -0.0010958183550053163, abs=1e-9
+        )
+        assert data["nutation"]["nutation_obliquity"]["units"] == "degrees"
+        assert data["nutation"]["nutation_obliquity"]["value"] == pytest.approx(
+            0.0026343494877339156, abs=1e-9
+        )
+
+    def test_missing_datetime(self, app):
+        response = app.test_client().post("/api/obliquity", json={})
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": "Missing 'datetime' in request body"
+        }
+
+    def test_invalid_datetime_format(self, app):
+        response = app.test_client().post(
+            "/api/obliquity", json={"datetime": "invalid_format"}
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+
 class TestEq2EcAPI:
 
     def test_valid_eq2ec(self, app):

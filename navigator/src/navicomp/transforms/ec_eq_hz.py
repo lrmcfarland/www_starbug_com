@@ -7,7 +7,12 @@ import os
 import numpy as np
 
 from navicomp import ValueWithUnits, time
-from navicomp.transforms.units import find_radians, find_hours, hours_to_hms, degrees_to_dms
+from navicomp.transforms.units import (
+    find_radians,
+    find_hours,
+    hours_to_hms,
+    degrees_to_dms,
+)
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -53,7 +58,7 @@ class Meeus:
         β_rad = find_radians(β, "ecliptic_latitude")
 
         ε_true = time.Meeus.obliquity_true(a_datetime)
-        ε_true_rad = find_radians(ε_true["obliquity true"], "Ec2Eq")
+        ε_true_rad = find_radians(ε_true["obliquity_true"], "Ec2Eq")
 
         α_rad = np.arctan2(
             np.sin(λ_rad) * np.cos(ε_true_rad) - np.tan(β_rad) * np.sin(ε_true_rad),
@@ -97,7 +102,7 @@ class Meeus:
         α_rad = find_radians(α, "Right ascension")
         δ_rad = find_radians(δ, "Declination")
         ε_true = time.Meeus.obliquity_true(a_datetime)
-        ε_true_rad = find_radians(ε_true["obliquity true"], "Eq2Ec")
+        ε_true_rad = find_radians(ε_true["obliquity_true"], "Eq2Ec")
 
         λ_rad = np.arctan2(
             np.sin(α_rad) * np.cos(ε_true_rad) + np.tan(δ_rad) * np.sin(ε_true_rad),

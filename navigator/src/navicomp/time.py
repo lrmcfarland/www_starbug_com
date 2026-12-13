@@ -244,9 +244,9 @@ class Meeus(Transforms):
         """
         gmst = find_hours(cls.GMST(a_datetime=a_datetime), "Meeus GAST")
         ε_true = cls.obliquity_true(a_datetime=a_datetime)
-        ε_true_rad = find_radians(ε_true["obliquity true"], "Meeus GAST")
+        ε_true_rad = find_radians(ε_true["obliquity_true"], "Meeus GAST")
         Δψ = find_hours(
-            cls.nutations_simple(a_datetime=a_datetime)["nutation longitude"],
+            cls.nutations_simple(a_datetime=a_datetime)["nutation_longitude"],
             "Meeus GAST",
         )
 
@@ -359,8 +359,8 @@ class Meeus(Transforms):
         logging.debug(f"Meeus nutation longitude {degrees_to_dms(Δψ)} dms")
         logging.debug(f"Meeus nutation obliquity {degrees_to_dms(Δε)} dms")
         return {
-            "nutation longitude": ValueWithUnits(value=Δψ, units="degrees"),
-            "nutation obliquity": ValueWithUnits(value=Δε, units="degrees"),
+            "nutation_longitude": ValueWithUnits(value=Δψ, units="degrees"),
+            "nutation_obliquity": ValueWithUnits(value=Δε, units="degrees"),
         }
 
     @classmethod
@@ -413,19 +413,19 @@ class Meeus(Transforms):
         )
         nuts = cls.nutations_simple(a_datetime=a_datetime)
         Δε = find_degrees(
-            nuts["nutation obliquity"],
+            nuts["nutation_obliquity"],
             "Meeus obliquity true",
         )
         ε_true = ε + Δε
 
-        Δψ = find_degrees(nuts["nutation longitude"], "Meeus obliquity true")
+        Δψ = find_degrees(nuts["nutation_longitude"], "Meeus obliquity true")
 
         logging.debug(f"Meeus true obliquity {degrees_to_dms(ε_true)} dms")
         return {
-            "nutation longitude": ValueWithUnits(value=Δψ, units="degrees"),
-            "nutation obliquity": ValueWithUnits(value=Δε, units="degrees"),
-            "obliquity mean": ValueWithUnits(value=ε, units="degrees"),
-            "obliquity true": ValueWithUnits(value=ε_true, units="degrees"),
+            "nutation_longitude": ValueWithUnits(value=Δψ, units="degrees"),
+            "nutation_obliquity": ValueWithUnits(value=Δε, units="degrees"),
+            "obliquity_mean": ValueWithUnits(value=ε, units="degrees"),
+            "obliquity_true": ValueWithUnits(value=ε_true, units="degrees"),
         }
 
 

@@ -107,6 +107,7 @@ interface DMS {
   degrees: number;
   minutes: number;
   seconds: number;
+  isNegative: boolean;
 }
 
 interface FormatOptions {
@@ -133,7 +134,7 @@ function decimalToDMS(decimal: number, options: FormatOptions = {}): DMS {
 
   const signedDegrees = decimal < 0 ? -degrees : degrees;
 
-  return { degrees: signedDegrees, minutes, seconds };
+  return { degrees: signedDegrees, minutes, seconds, isNegative: decimal < 0 };
 }
 
 /**
@@ -143,7 +144,7 @@ function formatDMSString(dms: DMS, options: FormatOptions = {}): string {
   const decimalPlaces = options.decimalPlaces ?? 2;
 
   // Separate the sign from degrees for padding calculation
-  const isNegative = dms.degrees < 0;
+  const isNegative = dms.isNegative;
   const absDegrees = Math.abs(dms.degrees);
 
   // Pad degrees to 2 digits, minutes to 2 digits
@@ -406,6 +407,10 @@ function ObserverLocationDisplay({
 type SiderealTimeDisplayProps = {
   markedTime: string;
   julianDay: TimestampedMeasurement | null;
+  obliquity_mean: TimestampedMeasurement | null;
+  nutation_longitude: TimestampedMeasurement | null;
+  nutation_obliquity: TimestampedMeasurement | null;
+  obliquity_true: TimestampedMeasurement | null;
   gmst: TimestampedMeasurement | null;
   lmst: TimestampedMeasurement | null;
   gast: TimestampedMeasurement | null;
@@ -418,9 +423,13 @@ type SiderealTimeDisplayProps = {
 function SiderealTimeDisplay({
   markedTime,
   julianDay,
+  obliquity_mean,
+  nutation_longitude,
+  nutation_obliquity,
+  obliquity_true,
   gmst,
-  lmst,
   gast,
+  lmst,
   last,
   era,
   decimalPlaces,
@@ -450,6 +459,58 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
+                <th title="Nutation in Longitude" scope="row">
+                  Nutation Δψ
+                </th>
+                <td className="navigator-nutation-longitude-value">
+                  {nutation_longitude?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(nutation_longitude, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th title="Nutation in Obliquity" scope="row">
+                  Nutation Δε
+                </th>
+                <td className="navigator-nutation-obliquity-value">
+                  {nutation_obliquity?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(nutation_obliquity, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th title="Mean Obliquity of the Ecliptic" scope="row">
+                  Obliquity Mean
+                </th>
+                <td className="navigator-obliquity-mean-value">
+                  {obliquity_mean?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(obliquity_mean, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th title="True Obliquity of the Ecliptic" scope="row">
+                  Obliquity True
+                </th>
+                <td className="navigator-obliquity-true-value">
+                  {obliquity_true?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(obliquity_true, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
                 <th title="Greenwich Mean Sidereal Time" scope="row">
                   GMST
                 </th>
@@ -463,12 +524,12 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="Local Mean Sidereal Time" scope="row">
-                  LMST
+                <th title="Greenwich Apparent Sidereal Time" scope="row">
+                  GAST
                 </th>
-                <td className="navigator-lmst-value">
-                  {lmst?.timestamp === markedTimestamp
-                    ? formatSiderealMeasurement(lmst, isDMSFormat, {
+                <td className="navigator-gast-value">
+                  {gast?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(gast, isDMSFormat, {
                         hourFormat: true,
                         decimalPlaces,
                       })
@@ -476,12 +537,12 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="Greenwich Apparent Sidereal Time" scope="row">
-                  GAST
+                <th title="Local Mean Sidereal Time" scope="row">
+                  LMST
                 </th>
-                <td className="navigator-gast-value">
-                  {gast?.timestamp === markedTimestamp
-                    ? formatSiderealMeasurement(gast, isDMSFormat, {
+                <td className="navigator-lmst-value">
+                  {lmst?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(lmst, isDMSFormat, {
                         hourFormat: true,
                         decimalPlaces,
                       })
@@ -1102,6 +1163,17 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   );
   const [julianDayError, setJulianDayError] = useState<string | null>(null);
 
+  const [obliquityMean, setObliquityMean] =
+    useState<TimestampedMeasurement | null>(null);
+  const [nutationLongitude, setNutationLongitude] =
+    useState<TimestampedMeasurement | null>(null);
+  const [nutationObliquity, setNutationObliquity] =
+    useState<TimestampedMeasurement | null>(null);
+  const [obliquityTrue, setObliquityTrue] =
+    useState<TimestampedMeasurement | null>(null);
+  const [obliquityError, setObliquityError] =
+    useState<string | null>(null);
+
   const [gmst, setGmst] = useState<TimestampedMeasurement | null>(null);
   const [gmstError, setGmstError] = useState<string | null>(null);
 
@@ -1144,6 +1216,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   useEffect(() => {
     let isCurrentRequest = true;
     void fetchJulianDay(markedTime, () => isCurrentRequest);
+    void fetchObliquity(markedTime, () => isCurrentRequest);
     void fetchGMST(markedTime, () => isCurrentRequest);
     void fetchGAST(markedTime, () => isCurrentRequest);
     void fetchERA(markedTime, () => isCurrentRequest);
@@ -1250,6 +1323,53 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     } catch (requestError) {
       if (isCurrentRequest()) {
         setJulianDayError(getRequestErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function fetchObliquity(
+    datetime: string,
+    isCurrentRequest: () => boolean = () => true,
+  ) {
+    try {
+      const response = await fetch("/api/obliquity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ datetime }),
+      });
+      const data: {
+        obliquity_mean?: { value: number; units: string };
+        obliquity_true?: { value: number; units: string };
+        nutation?: {
+          nutation_longitude?: { value: number; units: string };
+          nutation_obliquity?: { value: number; units: string };
+        };
+        error?: string;
+      } = await response.json();
+
+      const nutationLongitude = data.nutation?.nutation_longitude;
+      const nutationObliquity = data.nutation?.nutation_obliquity;
+      if (
+        !response.ok ||
+        data.obliquity_mean === undefined ||
+        data.obliquity_true === undefined ||
+        nutationLongitude === undefined ||
+        nutationObliquity === undefined
+      ) {
+        throw new Error(data.error ?? "Unable to retrieve obliquity");
+      }
+
+      if (isCurrentRequest()) {
+        const timestamp = new Date(datetime).getTime();
+        setObliquityMean({ timestamp, ...data.obliquity_mean });
+        setObliquityTrue({ timestamp, ...data.obliquity_true });
+        setNutationLongitude({ timestamp, ...nutationLongitude });
+        setNutationObliquity({ timestamp, ...nutationObliquity });
+        setObliquityError(null);
+      }
+    } catch (requestError) {
+      if (isCurrentRequest()) {
+        setObliquityError(getRequestErrorMessage(requestError));
       }
     }
   }
@@ -1784,6 +1904,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       [
         timezoneError,
         julianDayError,
+        obliquityError,
         gmstError,
         gastError,
         lmstError,
@@ -1833,6 +1954,10 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
         <SiderealTimeDisplay
           markedTime={markedTime}
           julianDay={julianDay}
+          obliquity_mean={obliquityMean}
+          nutation_longitude={nutationLongitude}
+          nutation_obliquity={nutationObliquity}
+          obliquity_true={obliquityTrue}
           gmst={gmst}
           lmst={lmst}
           gast={gast}

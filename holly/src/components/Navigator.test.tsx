@@ -82,6 +82,19 @@ describe("Navigator", () => {
           json: async () => ({ era: { value: 1.2345, units: "degrees" } }),
         });
       }
+      if (url === "/api/obliquity") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            obliquity_mean: { value: 23.4409, units: "degrees" },
+            obliquity_true: { value: 23.4436, units: "degrees" },
+            nutation: {
+              nutation_longitude: { value: -0.0011, units: "degrees" },
+              nutation_obliquity: { value: 0.0026, units: "degrees" },
+            },
+          }),
+        });
+      }
       if (url === "/api/last") {
         return Promise.resolve({
           ok: true,
@@ -117,6 +130,18 @@ describe("Navigator", () => {
     expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent(
       "01°14'04.20\"",
     );
+    expect(
+      screen.getByRole("row", { name: /Obliquity Mean/ }),
+    ).toHaveTextContent("23°26'27.24\"");
+    expect(
+      screen.getByRole("row", { name: /Nutation Δψ/ }),
+    ).toHaveTextContent("-00°00'03.96\"");
+    expect(
+      screen.getByRole("row", { name: /Nutation Δε/ }),
+    ).toHaveTextContent("00°00'09.36\"");
+    expect(
+      screen.getByRole("row", { name: /Obliquity True/ }),
+    ).toHaveTextContent("23°26'36.96\"");
 
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
     expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent(
@@ -125,6 +150,12 @@ describe("Navigator", () => {
     expect(screen.getByRole("row", { name: /ERA/ })).toHaveTextContent(
       "1.23 degrees",
     );
+    expect(
+      screen.getByRole("row", { name: /Obliquity Mean/ }),
+    ).toHaveTextContent("23.44 degrees");
+    expect(
+      screen.getByRole("row", { name: /Nutation Δψ/ }),
+    ).toHaveTextContent("-0.00 degrees");
 
     // Verify julian_day API was called
     const calls = fetchMock.mock.calls as any;
@@ -709,6 +740,19 @@ describe("Navigator", () => {
           json: async () => ({ last: { value: 1.7, units: "hours" } }),
         });
       }
+      if (url === "/api/obliquity") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            obliquity_mean: { value: 23.4409, units: "degrees" },
+            obliquity_true: { value: 23.4436, units: "degrees" },
+            nutation: {
+              nutation_longitude: { value: -0.0011, units: "degrees" },
+              nutation_obliquity: { value: 0.0026, units: "degrees" },
+            },
+          }),
+        });
+      }
 
       julianDayRequests += 1;
       return Promise.resolve({
@@ -762,6 +806,19 @@ describe("Navigator", () => {
       }
       if (url === "/api/last") {
         return Promise.resolve({ ok: true, json: async () => ({ last: 1.7 }) });
+      }
+      if (url === "/api/obliquity") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            obliquity_mean: { value: 23.4409, units: "degrees" },
+            obliquity_true: { value: 23.4436, units: "degrees" },
+            nutation: {
+              nutation_longitude: { value: -0.0011, units: "degrees" },
+              nutation_obliquity: { value: 0.0026, units: "degrees" },
+            },
+          }),
+        });
       }
 
       julianDayRequests += 1;

@@ -357,10 +357,10 @@ class TestMeeus:
             (
                 datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
                 {
-                    "nutation longitude": ValueWithUnits(
+                    "nutation_longitude": ValueWithUnits(
                         value=dms_to_degrees(0, 0, -3.788), units="degrees"
                     ),
-                    "nutation obliquity": ValueWithUnits(
+                    "nutation_obliquity": ValueWithUnits(
                         value=dms_to_degrees(0, 0, 9.443), units="degrees"
                     ),
                 },
@@ -380,23 +380,23 @@ class TestMeeus:
         """
         result = navicomp.time.Meeus.nutations_simple(a_datetime)
 
-        assert "nutation longitude" in result
-        assert "nutation obliquity" in result
+        assert "nutation_longitude" in result
+        assert "nutation_obliquity" in result
 
         assert (
-            result["nutation longitude"]["units"]
-            == expected["nutation longitude"]["units"]
+            result["nutation_longitude"]["units"]
+            == expected["nutation_longitude"]["units"]
         )
-        assert result["nutation longitude"]["value"] == pytest.approx(
-            expected["nutation longitude"]["value"], abs=absolute_tolerance
+        assert result["nutation_longitude"]["value"] == pytest.approx(
+            expected["nutation_longitude"]["value"], abs=absolute_tolerance
         )
 
         assert (
-            result["nutation obliquity"]["units"]
-            == expected["nutation obliquity"]["units"]
+            result["nutation_obliquity"]["units"]
+            == expected["nutation_obliquity"]["units"]
         )
-        assert result["nutation obliquity"]["value"] == pytest.approx(
-            expected["nutation obliquity"]["value"], abs=absolute_tolerance
+        assert result["nutation_obliquity"]["value"] == pytest.approx(
+            expected["nutation_obliquity"]["value"], abs=absolute_tolerance
         )
 
     @pytest.mark.parametrize(
@@ -430,7 +430,7 @@ class TestMeeus:
             absolute_tolerance (float): The absolute tolerance for the approximation.
         """
         result = navicomp.time.Meeus.obliquity_true(a_datetime)
-        assert result["obliquity true"]["value"] == pytest.approx(
+        assert result["obliquity_true"]["value"] == pytest.approx(
             expected, abs=absolute_tolerance
         )
 
