@@ -10,16 +10,19 @@ vi.mock("primereact/api", () => ({
 // Mock primereact/cascadeselect
 vi.mock("primereact/cascadeselect", () => ({
   CascadeSelect: ({ value, onChange, options }: any) => {
+    const isStarSelect = options?.some(
+      (option: any) => option.name || option.stars,
+    );
     const createOptions = (items: any[]): React.ReactNode[] =>
       items.flatMap((item) =>
-        item.zones
-          ? createOptions(item.zones)
-          : item.code
+        item.zones || item.stars
+          ? createOptions(item.zones ?? item.stars)
+          : item.code || item.name
             ? [
                 React.createElement(
                   "option",
-                  { key: item.code, value: item.code },
-                  item.city,
+                  { key: item.code ?? item.name, value: item.code ?? item.name },
+                  item.city ?? item.name,
                 ),
               ]
             : [],
@@ -28,14 +31,33 @@ vi.mock("primereact/cascadeselect", () => ({
     return React.createElement(
       "select",
       {
-        value,
+        value: value ?? "",
         onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
           onChange({ value: event.currentTarget.value });
         },
-        "data-testid": "timezone-cascade-select",
+        "data-testid": isStarSelect
+          ? "star-cascade-select"
+          : "timezone-cascade-select",
       },
-      options &&
-        options.flatMap((group: any) => createOptions(group.zones || [])),
+      isStarSelect
+        ? [
+            React.createElement(
+              "option",
+              { key: "star-placeholder", value: "" },
+              "Star",
+            ),
+            ...options.flatMap((option: any) =>
+              option.zones || option.stars
+                ? createOptions(option.zones ?? option.stars)
+                : createOptions([option]),
+            ),
+          ]
+        : options &&
+          options.flatMap((option: any) =>
+            option.zones
+              ? createOptions(option.zones)
+              : createOptions([option]),
+          ),
     );
   },
 }));
@@ -226,6 +248,45 @@ describe("Navigator", () => {
     expect(declinationInput).toHaveValue(89.2641);
     expect(declinationInput).toHaveAttribute("min", "-90");
     expect(declinationInput).toHaveAttribute("max", "90");
+
+    const starSelect = screen.getByTestId("star-cascade-select") as HTMLSelectElement;
+    expect(Array.from(starSelect.options, (option) => option.text)).toEqual([
+      "Star",
+      "Sirius",
+      "Betelgeuse",
+      "Rigel",
+      "Antares",
+      "Aldebaran",
+      "Polaris",
+    ]);
+
+    fireEvent.change(starSelect, {
+      target: { value: "Aldebaran" },
+    });
+    expect(starSelect).toHaveValue("Aldebaran");
+    expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(4.6);
+    expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(16.51);
+
+    fireEvent.change(starSelect, {
+      target: { value: "Betelgeuse" },
+    });
+    expect(starSelect).toHaveValue("Betelgeuse");
+    expect(screen.getByLabelText("Right ascension (hours)")).toHaveValue(5.92);
+    expect(screen.getByLabelText("Declination (degrees)")).toHaveValue(7.407);
+
+    fireEvent.change(screen.getByLabelText("Right ascension (hours)"), {
+      target: { value: "6" },
+    });
+    expect(starSelect).toHaveValue("");
+
+    fireEvent.change(starSelect, {
+      target: { value: "Polaris" },
+    });
+    expect(starSelect).toHaveValue("Polaris");
+    fireEvent.change(screen.getByLabelText("Declination (degrees)"), {
+      target: { value: "80" },
+    });
+    expect(starSelect).toHaveValue("");
 
     fireEvent.change(initialRightAscensionInput, {
       target: { value: "25" },

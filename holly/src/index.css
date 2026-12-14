@@ -186,7 +186,7 @@ select {
 .navigator-control-row > button,
 .navigator-control-row > select,
 .navigator-control-row .date-time-picker,
-.navigator-control-row .navigator-timezone-select,
+.navigator-control-row .navigator-cascade-select,
 .navigator-control-row .navigator-location-input {
   height: 42px;
   min-height: 42px;
@@ -212,10 +212,11 @@ select {
   outline-offset: 2px;
 }
 
-.navigator-timezone-select {
+.navigator-cascade-select {
   height: 42px;
   min-height: 42px;
-  min-width: 14rem;
+  width: 10rem;
+  min-width: 10rem;
   margin: 4px 2px;
   box-sizing: border-box;
   font-size: 1rem;
@@ -238,27 +239,27 @@ select {
   position: relative;
 }
 
-.navigator-timezone-select .p-cascadeselect-label {
+.navigator-cascade-select .p-cascadeselect-label {
   padding: 8px 16px;
   font-size: inherit;
   color: inherit;
 }
 
-.navigator-timezone-select .p-cascadeselect-trigger {
+.navigator-cascade-select .p-cascadeselect-trigger {
   color: inherit;
 }
 
-.navigator-timezone-select:not(.p-disabled):hover {
+.navigator-cascade-select:not(.p-disabled):hover {
   color: var(--bg);
   background: var(--accent);
   border-color: var(--accent);
 }
 
-.navigator-timezone-select:not(.p-disabled):hover .p-cascadeselect-trigger {
+.navigator-cascade-select:not(.p-disabled):hover .p-cascadeselect-trigger {
   color: inherit;
 }
 
-.navigator-timezone-select:not(.p-disabled).p-focus {
+.navigator-cascade-select:not(.p-disabled).p-focus {
   outline: 2px solid var(--accent-secondary);
   outline-offset: 2px;
 }

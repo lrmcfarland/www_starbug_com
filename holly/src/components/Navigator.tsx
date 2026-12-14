@@ -26,6 +26,42 @@ type TimezoneOption = {
 type Measurement = { value: number; units: string };
 type TimestampedMeasurement = Measurement & { timestamp: number };
 
+const STAR_CATALOG: Record<
+  string,
+  { rightAscension: number; declination: number; constellation: string }
+> = {
+  Aldebaran: {
+    rightAscension: 4.6,
+    declination: 16.51,
+    constellation: "Taurus",
+  },
+  Antares: {
+    rightAscension: 16.56,
+    declination: -59.27,
+    constellation: "Scorpius",
+  },
+  Betelgeuse: {
+    rightAscension: 5.92,
+    declination: 7.407,
+    constellation: "Orion",
+  },
+  Polaris: {
+    rightAscension: 2.5303,
+    declination: 89.2641,
+    constellation: "Ursa Minor",
+  },
+  Rigel: {
+    rightAscension: 5.26,
+    declination: -8.21,
+    constellation: "Orion",
+  },
+  Sirius: {
+    rightAscension: 6.75,
+    declination: -16.72,
+    constellation: "Canis Major",
+  }
+};
+
 function normalizeAzimuth(value: number): number {
   return ((value % 360) + 360) % 360;
 }
@@ -316,7 +352,7 @@ function ObserverLocationDisplay({
                       handleTimezoneChange(tz.value)
                     }
                     placeholder="Select a City"
-                    className="navigator-timezone-select"
+                    className="navigator-cascade-select navigator-timezone-select"
                   />
                 </td>
               </tr>
@@ -587,6 +623,7 @@ type EcEqHzTranslationDisplayProps = {
   markedTime: string;
   observerLatitude: string;
   observerLongitude: string;
+  onStarSelection: (starName: string) => void;
   onConvertEquatorialToEcliptic: (
     rightAscension: string,
     declination: string,
@@ -615,6 +652,7 @@ function EcEqHzTranslationDisplay({
   markedTime,
   observerLatitude,
   observerLongitude,
+  onStarSelection,
   onConvertEquatorialToEcliptic,
   onConvertEclipticToEquatorial,
   onConvertEquatorialToHorizontal,
@@ -631,6 +669,7 @@ function EcEqHzTranslationDisplay({
 }: EcEqHzTranslationDisplayProps) {
   const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
   const [declinationInput, setDeclinationInput] = useState("89.2641");
+  const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("66.1015");
   const [eclipticLongitudeInput, setEclipticLongitudeInput] =
     useState("88.5676");
@@ -679,6 +718,33 @@ function EcEqHzTranslationDisplay({
     Number.isFinite(azimuthValue)
       ? { ...azimuth, value: azimuthValue }
       : null;
+
+  const starList = Object.entries(STAR_CATALOG).reduce<
+    { constellation: string; stars: { name: string; ra: number; dec: number }[] }[]
+  >((groups, [name, coordinates]) => {
+    const existingGroup = groups.find(
+      (group) => group.constellation === coordinates.constellation,
+    );
+    const star = {
+      name,
+      ra: coordinates.rightAscension,
+      dec: coordinates.declination,
+    };
+
+    if (existingGroup) {
+      existingGroup.stars.push(star);
+    } else {
+      groups.push({
+        constellation: coordinates.constellation,
+        stars: [star],
+      });
+    }
+
+    return groups;
+  }, []).map((group) => ({
+    ...group,
+    stars: [...group.stars].sort((a, b) => a.name.localeCompare(b.name)),
+  })).sort((a, b) => a.constellation.localeCompare(b.constellation));
 
   useEffect(() => {
     if (rightAscension?.timestamp === markedTimestamp) {
@@ -830,6 +896,25 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
+                    <th scope="row"></th>
+                    <td colSpan={2} scope="row">
+                      <CascadeSelect
+                        value={selectedStar}
+                        options={starList}
+                        optionLabel="name"
+                        optionValue="name"
+                        optionGroupLabel="constellation"
+                        optionGroupChildren={["stars", "stars"]}
+                        onChange={(event: { value: string }) => {
+                          setSelectedStar(event.value);
+                          onStarSelection(event.value);
+                        }}
+                        placeholder="Star"
+                        className="navigator-cascade-select navigator-star-select"
+                      />
+                    </td>
+                  </tr>
+                  <tr>
                     <th title="Right ascension" scope="row">
                       RA
                     </th>
@@ -842,9 +927,10 @@ function EcEqHzTranslationDisplay({
                         max="24"
                         step="any"
                         value={rightAscensionInput}
-                        onChange={(event) =>
-                          setRightAscensionInput(event.currentTarget.value)
-                        }
+                        onChange={(event) => {
+                          setSelectedStar(null);
+                          setRightAscensionInput(event.currentTarget.value);
+                        }}
                       />
                     </td>
                     <td className="navigator-right-ascension-value">
@@ -873,9 +959,10 @@ function EcEqHzTranslationDisplay({
                         max="90"
                         step="any"
                         value={declinationInput}
-                        onChange={(event) =>
-                          setDeclinationInput(event.currentTarget.value)
-                        }
+                        onChange={(event) => {
+                          setSelectedStar(null);
+                          setDeclinationInput(event.currentTarget.value);
+                        }}
                       />
                     </td>
                     <td className="navigator-declination-value">
@@ -1198,6 +1285,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     useState<TimestampedMeasurement | null>(null);
   const [eclipticLongitude, setEclipticLongitude] =
     useState<TimestampedMeasurement | null>(null);
+
   const [altitude, setAltitude] = useState<TimestampedMeasurement | null>(null);
   const [azimuth, setAzimuth] = useState<TimestampedMeasurement | null>(null);
   const [translationError, setTranslationError] = useState<string | null>(null);
@@ -1842,6 +1930,25 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     void fetchEc2Eq(markedTime, coordinates[0], coordinates[1]);
   }
 
+  function handleStarSelection(starName: string) {
+    const starCoordinates = STAR_CATALOG[starName];
+    if (!starCoordinates) {
+      setTranslationError(`Coordinates for ${starName} not found.`);
+      return;
+    }
+    setRightAscension({
+      timestamp: new Date(markedTime).getTime(),
+      value: starCoordinates.rightAscension,
+      units: "hours",
+    });
+    setDeclination({
+      timestamp: new Date(markedTime).getTime(),
+      value: starCoordinates.declination,
+      units: "degrees",
+    });
+    setTranslationError(null);
+  }
+
   function handleConvertEquatorialToHorizontal(
     rightAscensionInput: string,
     declinationInput: string,
@@ -1972,6 +2079,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           markedTime={markedTime}
           observerLatitude={observerLatitude}
           observerLongitude={observerLongitude}
+          onStarSelection={handleStarSelection}
           onConvertEquatorialToEcliptic={handleConvertEq2Ec}
           onConvertEclipticToEquatorial={handleConvertEc2Eq}
           onConvertEquatorialToHorizontal={handleConvertEquatorialToHorizontal}
