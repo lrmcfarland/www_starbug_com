@@ -10,6 +10,8 @@ vi.mock("primereact/api", () => ({
 // Mock primereact/cascadeselect
 vi.mock("primereact/cascadeselect", () => ({
   CascadeSelect: ({ value, onChange, options }: any) => {
+    const selectedValue =
+      typeof value === "object" && value !== null ? value.code ?? "" : value;
     const isStarSelect = options?.some(
       (option: any) => option.name || option.stars,
     );
@@ -31,9 +33,10 @@ vi.mock("primereact/cascadeselect", () => ({
     return React.createElement(
       "select",
       {
-        value: value ?? "",
+        value: selectedValue ?? "",
         onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
-          onChange({ value: event.currentTarget.value });
+          const selected = event.currentTarget.value;
+          onChange({ value: isStarSelect ? selected : { code: selected } });
         },
         "data-testid": isStarSelect
           ? "star-cascade-select"
@@ -994,6 +997,14 @@ describe("Navigator", () => {
     expect(
       await screen.findByRole("option", { name: "New_York" }),
     ).toBeInTheDocument();
+
+    const timezoneSelect = screen.getByTestId("timezone-cascade-select");
+    fireEvent.change(timezoneSelect, {
+      target: { value: "America/New_York" },
+    });
+    expect(timezoneSelect).toHaveValue("America/New_York");
+    expect(timezoneSelect).toHaveDisplayValue("New_York");
+
     expect(
       screen.getByRole("option", { name: "Buenos_Aires" }),
     ).toBeInTheDocument();

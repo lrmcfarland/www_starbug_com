@@ -111,6 +111,34 @@ function isTimezoneGroups(value: unknown): value is TimezoneGroup[] {
   );
 }
 
+function findTimezoneOption(
+  groups: TimezoneGroup[],
+  code: string,
+): TimezoneOption | undefined {
+  function findOption(options: TimezoneOption[]): TimezoneOption | undefined {
+    for (const option of options) {
+      if (option.code === code) {
+        return option;
+      }
+      if (option.zones) {
+        const match = findOption(option.zones);
+        if (match) {
+          return match;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  for (const group of groups) {
+    const match = findOption(group.zones);
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
+}
+
 function getRequestErrorMessage(error: unknown): string {
   if (error instanceof TypeError) {
     return "Navigator service is unavailable. Please check your connection and try again.";
@@ -342,15 +370,14 @@ function ObserverLocationDisplay({
                 </th>
                 <td colSpan={2}>
                   <CascadeSelect
-                    value={currentTimezone}
+                    value={findTimezoneOption(ianaTimezones, currentTimezone)}
                     options={ianaTimezones}
                     optionLabel="city"
-                    optionValue="code"
                     optionGroupLabel="zone"
                     optionGroupChildren={["zones", "zones"]}
-                    onChange={(tz: { value: string }) =>
-                      handleTimezoneChange(tz.value)
-                    }
+                    onChange={(tz: {
+                      value: TimezoneOption & { code: string };
+                    }) => handleTimezoneChange(tz.value.code)}
                     placeholder="Select a City"
                     className="navigator-cascade-select navigator-timezone-select"
                   />
