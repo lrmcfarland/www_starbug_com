@@ -525,6 +525,12 @@ describe("Navigator", () => {
       if (url === "/api/timezones") {
         return Promise.resolve({ ok: true, json: async () => [] });
       }
+      if (url === "/api/timezone_from_coordinates") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ timezone: "UTC" }),
+        });
+      }
       if (url === "/api/lmst") {
         return Promise.resolve({
           ok: true,
@@ -591,6 +597,16 @@ describe("Navigator", () => {
     await waitFor(() => {
       expect(lmstCalls()).toHaveLength(2);
     });
+    await waitFor(() => {
+      const timezoneCalls = fetchMock.mock.calls.filter(
+        ([url]) => url === "/api/timezone_from_coordinates",
+      );
+      expect(timezoneCalls).toHaveLength(1);
+      expect(JSON.parse(String(timezoneCalls[0][1]?.body))).toEqual({
+        latitude: 0,
+        longitude: -122.4194,
+      });
+    });
     expect(
       JSON.parse(String(lmstCalls()[1][1]?.body))["observer longitude"],
     ).toEqual({
@@ -606,6 +622,16 @@ describe("Navigator", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Longitude")).toHaveValue(122.4194);
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
+    });
+    await waitFor(() => {
+      const timezoneCalls = fetchMock.mock.calls.filter(
+        ([url]) => url === "/api/timezone_from_coordinates",
+      );
+      expect(timezoneCalls).toHaveLength(2);
+      expect(JSON.parse(String(timezoneCalls[1][1]?.body))).toEqual({
+        latitude: 0,
+        longitude: -122.4194,
+      });
     });
     const latestLmstCall = lmstCalls()[lmstCalls().length - 1];
     expect(
@@ -636,7 +662,26 @@ describe("Navigator", () => {
 
     const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
       if (url === "/api/timezones") {
-        return Promise.resolve({ ok: true, json: async () => [] });
+        return Promise.resolve({
+          ok: true,
+          json: async () => [
+            {
+              zone: "America",
+              zones: [
+                {
+                  city: "Los_Angeles",
+                  code: "America/Los_Angeles",
+                },
+              ],
+            },
+          ],
+        });
+      }
+      if (url === "/api/timezone_from_coordinates") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ timezone: "America/Los_Angeles" }),
+        });
       }
       if (url === "/api/lmst") {
         return Promise.resolve({
@@ -678,6 +723,19 @@ describe("Navigator", () => {
         value: 122.4194,
         units: "degrees",
       });
+    });
+    await waitFor(() => {
+      const timezoneCall = fetchMock.mock.calls.find(
+        ([url]) => url === "/api/timezone_from_coordinates",
+      );
+      expect(timezoneCall).toBeDefined();
+      expect(JSON.parse(String(timezoneCall?.[1]?.body))).toEqual({
+        latitude: 37.7749,
+        longitude: -122.4194,
+      });
+      expect(screen.getByTestId("timezone-cascade-select")).toHaveValue(
+        "America/Los_Angeles",
+      );
     });
   });
 

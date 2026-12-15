@@ -79,6 +79,93 @@ class TestTimeZones:
         """Test datetime timezone names."""
         assert a_datetime.tzname() == expected
 
+    @pytest.mark.parametrize(
+        ("latitude", "longitude", "expected"),
+        [
+            (
+                ValueWithUnits(value=34.0522, units="degrees"),
+                ValueWithUnits(value=-118.2437, units="degrees"),
+                "America/Los_Angeles",
+            ),
+            (
+                ValueWithUnits(value=19.4326, units="degrees"),
+                ValueWithUnits(value=-99.1332, units="degrees"),
+                "America/Mexico_City",
+            ),
+            (
+                ValueWithUnits(value=40.7128, units="degrees"),
+                ValueWithUnits(value=-74.0060, units="degrees"),
+                "America/New_York",
+            ),
+            (
+                ValueWithUnits(value=-23.5505, units="degrees"),
+                ValueWithUnits(value=-46.6333, units="degrees"),
+                "America/Sao_Paulo",
+            ),
+            (
+                ValueWithUnits(value=28.6139, units="degrees"),
+                ValueWithUnits(value=77.2090, units="degrees"),
+                "Asia/Kolkata",
+            ),
+            (
+                ValueWithUnits(value=39.9042, units="degrees"),
+                ValueWithUnits(value=116.4074, units="degrees"),
+                "Asia/Shanghai",
+            ),
+            (
+                ValueWithUnits(value=1.3521, units="degrees"),
+                ValueWithUnits(value=103.8198, units="degrees"),
+                "Asia/Singapore",
+            ),
+            (
+                ValueWithUnits(value=35.6895, units="degrees"),
+                ValueWithUnits(value=139.6917, units="degrees"),
+                "Asia/Tokyo",
+            ),
+            (
+                ValueWithUnits(value=-33.8688, units="degrees"),
+                ValueWithUnits(value=151.2093, units="degrees"),
+                "Australia/Sydney",
+            ),
+            (
+                ValueWithUnits(value=52.5200, units="degrees"),
+                ValueWithUnits(value=13.4050, units="degrees"),
+                "Europe/Berlin",
+            ),
+            (
+                ValueWithUnits(value=51.5074, units="degrees"),
+                ValueWithUnits(value=-0.1278, units="degrees"),
+                "Europe/London",
+            ),
+            (
+                ValueWithUnits(value=55.7558, units="degrees"),
+                ValueWithUnits(value=37.6173, units="degrees"),
+                "Europe/Moscow",
+            ),
+            (
+                ValueWithUnits(value=48.8566, units="degrees"),
+                ValueWithUnits(value=2.3522, units="degrees"),
+                "Europe/Paris",
+            ),
+            (
+                ValueWithUnits(value=41.9028, units="degrees"),
+                ValueWithUnits(value=12.4964, units="degrees"),
+                "Europe/Rome",
+            ),
+            (
+                ValueWithUnits(value=-36.8509, units="degrees"),
+                ValueWithUnits(value=174.7645, units="degrees"),
+                "Pacific/Auckland",
+            ),
+        ],
+    )
+    def test_timezone_from_coordinates(
+        self, latitude: ValueWithUnits, longitude: ValueWithUnits, expected: str
+    ):
+        """Test timezone retrieval from coordinates."""
+        result = navicomp.time.timezone_from_coordinates(latitude, longitude)
+        assert result == expected
+
 
 class TestJulianDay:
 

@@ -33,6 +33,16 @@ class TestTimezoneAPI:
         assert isinstance(data, list)
         assert all("zone" in item and "zones" in item for item in data)
 
+    def test_timezone_from_coordinates(self, app):
+        response = app.test_client().post(
+            "/api/timezone_from_coordinates",
+            json={"latitude": 37.7749, "longitude": -122.4194},
+        )
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        assert "timezone" in data
+        assert data["timezone"] == "America/Los_Angeles"
+
 
 class TestJulianDateAPI:
 
@@ -255,9 +265,7 @@ class TestObliquityAPI:
         response = app.test_client().post("/api/obliquity", json={})
 
         assert response.status_code == 400
-        assert response.get_json() == {
-            "error": "Missing 'datetime' in request body"
-        }
+        assert response.get_json() == {"error": "Missing 'datetime' in request body"}
 
     def test_invalid_datetime_format(self, app):
         response = app.test_client().post(

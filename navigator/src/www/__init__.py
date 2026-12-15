@@ -2,7 +2,7 @@ import datetime
 
 from flask import Flask, jsonify, request
 
-from navicomp import time
+from navicomp import ValueWithUnits, time
 from navicomp.transforms.ec_eq_hz import Meeus
 
 
@@ -363,6 +363,23 @@ def create_app(config_class=None):
     @app.route("/api/timezones")
     def api_timezones():
         return time.timezones()
+
+    @app.route("/api/timezone_from_coordinates", methods=["POST"])
+    @app.route("/api/timezone", methods=["POST"])
+    def api_timezone_from_coordinates():
+        data = request.get_json()
+        latitude = data.get("latitude")
+        longitude = data.get("longitude")
+        if latitude is None or longitude is None:
+            return jsonify({"error": "Missing latitude or longitude"}), 400
+        try:
+            timezone = time.timezone_from_coordinates(
+                latitude=ValueWithUnits(value=latitude, units="degrees"),
+                longitude=ValueWithUnits(value=longitude, units="degrees"),
+            )
+            return jsonify({"timezone": timezone})
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
 
     return app
 

@@ -7,6 +7,7 @@ import re
 from datetime import datetime
 from math import floor
 from zoneinfo import ZoneInfo, available_timezones
+from timezonefinder import TimezoneFinder
 
 import numpy as np
 
@@ -92,6 +93,31 @@ def timezones() -> str:
 
             zones[-1]["zones"] = sort_zones(tz_list)
     return json.dumps(zones)
+
+
+def timezone_from_coordinates(
+    latitude: ValueWithUnits, longitude: ValueWithUnits
+) -> str:
+    """Get the timezone from latitude and longitude.
+
+    Args:
+        latitude (ValueWithUnits): Latitude in decimal degrees.
+        longitude (ValueWithUnits): Longitude in decimal degrees.
+
+    Returns:
+        str: The timezone for the given coordinates.
+    """
+    tf = TimezoneFinder()  # TODO persist for performance.
+    lat = find_degrees(latitude, "timezone_from_coordinates")
+    lon = find_degrees(longitude, "timezone_from_coordinates")
+
+    try:
+        timezone = tf.timezone_at(lat=lat, lng=lon)
+        if timezone:
+            return timezone
+    except ValueError as e:
+        logging.error(f"Invalid coordinates: {e}")
+    return "UTC"
 
 
 class Transforms:

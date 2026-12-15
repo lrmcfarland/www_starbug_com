@@ -1261,6 +1261,9 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [currentTimezone, setCurrentTimezone] = useState<string>(timezone);
   const [ianaTimezones, setIanaTimezones] = useState<TimezoneGroup[]>([]);
   const [timezoneError, setTimezoneError] = useState<string | null>(null);
+  const [coordinateTimezoneError, setCoordinateTimezoneError] = useState<
+    string | null
+  >(null);
 
   const timeString = formatInTimeZone(
     new Date(markedTime),
@@ -1271,6 +1274,10 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
 
   const [observerLatitude, setObserverLatitude] = useState<string>("0");
   const [observerLongitude, setObserverLongitude] = useState<string>("0");
+  const previousObserverCoordinates = useRef({
+    latitude: observerLatitude,
+    longitude: observerLongitude,
+  });
 
   const [julianDay, setJulianDay] = useState<TimestampedMeasurement | null>(
     null,
@@ -1327,6 +1334,51 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   useEffect(() => {
     getIANAtimezones();
   }, []);
+
+  useEffect(() => {
+    const previousCoordinates = previousObserverCoordinates.current;
+    if (
+      previousCoordinates.latitude === observerLatitude &&
+      previousCoordinates.longitude === observerLongitude
+    ) {
+      return;
+    }
+
+    previousObserverCoordinates.current = {
+      latitude: observerLatitude,
+      longitude: observerLongitude,
+    };
+
+    const latitude = Number(observerLatitude);
+    const longitude = Number(observerLongitude);
+    if (
+      observerLatitude.trim() === "" ||
+      observerLongitude.trim() === "" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      return;
+    }
+
+    let isCurrentRequest = true;
+    setCoordinateTimezoneError(null);
+    const timezoneLongitude = -convertLongitudeToBackendWest(
+      longitude,
+      isLongitudeWest,
+    );
+    void fetchTimezoneFromCoordinates(
+      latitude,
+      timezoneLongitude,
+      () => isCurrentRequest,
+    );
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [observerLatitude, observerLongitude, isLongitudeWest]);
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -1406,6 +1458,40 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     } catch (error) {
       console.error("Error fetching timezones:", error);
       setTimezoneError(getRequestErrorMessage(error));
+    }
+  }
+
+  async function fetchTimezoneFromCoordinates(
+    latitude: number,
+    longitude: number,
+    isCurrentRequest: () => boolean,
+  ) {
+    try {
+      const response = await fetch("/api/timezone_from_coordinates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ latitude, longitude }),
+      });
+      const data: { timezone?: unknown; error?: string } =
+        await response.json();
+
+      if (
+        !response.ok ||
+        typeof data.timezone !== "string" ||
+        data.timezone.length === 0
+      ) {
+        throw new Error(data.error ?? "Unable to retrieve timezone");
+      }
+
+      if (isCurrentRequest()) {
+        handleTimezoneChange(data.timezone);
+        setCoordinateTimezoneError(null);
+      }
+    } catch (error) {
+      if (isCurrentRequest()) {
+        console.error("Error fetching timezone from coordinates:", error);
+        setCoordinateTimezoneError(getRequestErrorMessage(error));
+      }
     }
   }
 
@@ -2037,6 +2123,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     new Set(
       [
         timezoneError,
+        coordinateTimezoneError,
         julianDayError,
         obliquityError,
         gmstError,
