@@ -156,16 +156,16 @@ describe("Navigator", () => {
       "01°14'04.20\"",
     );
     expect(
-      screen.getByRole("row", { name: /Obliquity Mean/ }),
+      screen.getByRole("row", { name: /^Mean\b/ }),
     ).toHaveTextContent("23°26'27.24\"");
     expect(
-      screen.getByRole("row", { name: /Nutation Δψ/ }),
+      screen.getByRole("row", { name: /^Lon\. -00/ }),
     ).toHaveTextContent("-00°00'03.96\"");
     expect(
-      screen.getByRole("row", { name: /Nutation Δε/ }),
+      screen.getByRole("row", { name: /^Obliquity\s/ }),
     ).toHaveTextContent("00°00'09.36\"");
     expect(
-      screen.getByRole("row", { name: /Obliquity True/ }),
+      screen.getByRole("row", { name: /^True\b/ }),
     ).toHaveTextContent("23°26'36.96\"");
 
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
@@ -176,10 +176,10 @@ describe("Navigator", () => {
       "1.23 degrees",
     );
     expect(
-      screen.getByRole("row", { name: /Obliquity Mean/ }),
+      screen.getByRole("row", { name: /^Mean\b/ }),
     ).toHaveTextContent("23.44 degrees");
     expect(
-      screen.getByRole("row", { name: /Nutation Δψ/ }),
+      screen.getByRole("row", { name: /^Lon\. -0\.00/ }),
     ).toHaveTextContent("-0.00 degrees");
 
     // Verify julian_day API was called
@@ -345,8 +345,8 @@ describe("Navigator", () => {
       );
     });
 
-    const observerLatitudeInput = screen.getByLabelText("Latitude");
-    const observerLongitudeInput = screen.getByLabelText("Longitude");
+    const observerLatitudeInput = screen.getByLabelText("Lat.");
+    const observerLongitudeInput = screen.getByLabelText("Lon.");
     expect(observerLatitudeInput).toHaveAttribute("min", "-90");
     expect(observerLatitudeInput).toHaveAttribute("max", "90");
     expect(observerLongitudeInput).toHaveAttribute("min", "-180");
@@ -379,11 +379,19 @@ describe("Navigator", () => {
       ).toHaveTextContent("35°00'00.00");
       expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
+      expect(screen.getByText("Az. North", { selector: "th" })).toHaveAttribute(
+        "title",
+        "Azimuth from North",
+      );
     });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
+      expect(screen.getByText("Az. South", { selector: "th" })).toHaveAttribute(
+        "title",
+        "Azimuth from South",
+      );
     });
 
     const altitudeInput = screen.getByLabelText("Altitude (degrees)");
@@ -590,7 +598,7 @@ describe("Navigator", () => {
       units: "degrees",
     });
 
-    fireEvent.change(screen.getByLabelText("Longitude"), {
+    fireEvent.change(screen.getByLabelText("Lon."), {
       target: { value: "-122.4194" },
     });
 
@@ -620,7 +628,7 @@ describe("Navigator", () => {
       }),
     );
     await waitFor(() => {
-      expect(screen.getByLabelText("Longitude")).toHaveValue(122.4194);
+      expect(screen.getByLabelText("Lon.")).toHaveValue(122.4194);
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
     });
     await waitFor(() => {
@@ -709,8 +717,8 @@ describe("Navigator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
 
     expect(getCurrentPosition).toHaveBeenCalledOnce();
-    expect(screen.getByLabelText("Latitude")).toHaveValue(37.7749);
-    expect(screen.getByLabelText("Longitude")).toHaveValue(-122.4194);
+    expect(screen.getByLabelText("Lat.")).toHaveValue(37.7749);
+    expect(screen.getByLabelText("Lon.")).toHaveValue(-122.4194);
 
     await waitFor(() => {
       const lmstCalls = fetchMock.mock.calls.filter(
@@ -758,8 +766,8 @@ describe("Navigator", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
 
-    expect(screen.getByLabelText("Latitude")).toHaveValue(0);
-    expect(screen.getByLabelText("Longitude")).toHaveValue(0);
+    expect(screen.getByLabelText("Lat.")).toHaveValue(0);
+    expect(screen.getByLabelText("Lon.")).toHaveValue(0);
   });
 
   it("shows an API error when the request fails", async () => {

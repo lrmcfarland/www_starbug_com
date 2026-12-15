@@ -365,8 +365,8 @@ function ObserverLocationDisplay({
                 </td>
               </tr>
               <tr>
-                <th scope="row">
-                  <label htmlFor="navigator-timezone">Timezone</label>
+                <th scope="row" title="Timezone">
+                  TZ
                 </th>
                 <td colSpan={2}>
                   <CascadeSelect
@@ -378,7 +378,7 @@ function ObserverLocationDisplay({
                     onChange={(tz: {
                       value: TimezoneOption & { code: string };
                     }) => handleTimezoneChange(tz.value.code)}
-                    placeholder="Select a City"
+                    placeholder="Select a timezone"
                     className="navigator-cascade-select navigator-timezone-select"
                   />
                 </td>
@@ -395,7 +395,9 @@ function ObserverLocationDisplay({
               </tr>
               <tr>
                 <th scope="row">
-                  <label htmlFor="navigator-observer-latitude">Latitude</label>
+                  <label htmlFor="navigator-observer-latitude" title="Observer Latitude">
+                    Lat.
+                  </label>
                 </th>
                 <td>
                   <input
@@ -427,8 +429,8 @@ function ObserverLocationDisplay({
               </tr>
               <tr>
                 <th scope="row">
-                  <label htmlFor="navigator-observer-longitude">
-                    Longitude
+                  <label htmlFor="navigator-observer-longitude" title="Observer Longitude">
+                    Lon.
                   </label>
                 </th>
                 <td>
@@ -522,9 +524,14 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="Nutation in Longitude" scope="row">
-                  Nutation Δψ
+                <th title="Nutation" scope="row">
+                  Nutation
                 </th>
+              </tr>
+              <tr>
+                <td title="Nutation in Longitude" scope="row">
+                  Lon.
+                </td>
                 <td className="navigator-nutation-longitude-value">
                   {nutation_longitude?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(nutation_longitude, isDMSFormat, {
@@ -535,9 +542,9 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="Nutation in Obliquity" scope="row">
-                  Nutation Δε
-                </th>
+                <td title="Nutation in Obliquity" scope="row">
+                   Obliquity
+                </td>
                 <td className="navigator-nutation-obliquity-value">
                   {nutation_obliquity?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(nutation_obliquity, isDMSFormat, {
@@ -548,9 +555,14 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="Mean Obliquity of the Ecliptic" scope="row">
-                  Obliquity Mean
+                <th title="Obliquity of the Ecliptic" scope="row">
+                  Obliquity
                 </th>
+              </tr>
+              <tr>
+                <td title="Mean Obliquity of the Ecliptic" scope="row">
+                  Mean
+                </td>
                 <td className="navigator-obliquity-mean-value">
                   {obliquity_mean?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(obliquity_mean, isDMSFormat, {
@@ -561,9 +573,9 @@ function SiderealTimeDisplay({
                 </td>
               </tr>
               <tr>
-                <th title="True Obliquity of the Ecliptic" scope="row">
-                  Obliquity True
-                </th>
+                <td title="True Obliquity of the Ecliptic" scope="row">
+                  True
+                </td>
                 <td className="navigator-obliquity-true-value">
                   {obliquity_true?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(obliquity_true, isDMSFormat, {
@@ -826,7 +838,7 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
-                    <th scope="row">Latitude</th>
+                    <th title="Ecliptic Latitude" scope="row">Lat.</th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -855,7 +867,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Longitude</th>
+                    <th title="Ecliptic Longitude" scope="row">Lon.</th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -943,7 +955,7 @@ function EcEqHzTranslationDisplay({
                   </tr>
                   <tr>
                     <th title="Right ascension" scope="row">
-                      RA
+                      R.A.
                     </th>
                     <td>
                       <input
@@ -975,7 +987,7 @@ function EcEqHzTranslationDisplay({
                   </tr>
                   <tr>
                     <th title="Declination" scope="row">
-                      Dec
+                      Dec.
                     </th>
                     <td>
                       <input
@@ -1045,7 +1057,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Altitude</th>
+                    <th title="Altitude above the horizon" scope="row">Alt.</th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -1074,7 +1086,12 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Azimuth</th>
+                    <th
+                      title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
+                      scope="row"
+                    >
+                      Az. {isAzimuthSouth ? "South" : "North"}
+                    </th>
                     <td>
                       <input
                         className="navigator-location-input"
@@ -1103,10 +1120,10 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th>Observer</th>
+                    <th title="Observer">Observer</th>
                   </tr>
                   <tr>
-                    <td>Latitude</td>
+                    <td>Lat.</td>
                     <td>
                       {observerLatitude && observerLatitude.trim() !== ""
                         ? formatSiderealMeasurement(
@@ -1124,7 +1141,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <td>Longitude</td>
+                    <td>Lon.</td>
                     <td>
                       {observerLongitude && observerLongitude.trim() !== ""
                         ? formatSiderealMeasurement(
