@@ -252,6 +252,56 @@ describe("Navigator", () => {
     expect(declinationInput).toHaveAttribute("min", "-90");
     expect(declinationInput).toHaveAttribute("max", "90");
 
+    const zodiacSelect = screen.getByRole("combobox", {
+      name: "Zodiac",
+    }) as HTMLSelectElement;
+    expect(Array.from(zodiacSelect.options, (option) => option.text)).toEqual([
+      "Zodiac",
+      "♈ Aries",
+      "♉ Taurus",
+      "♊ Gemini",
+      "♋ Cancer",
+      "♌ Leo",
+      "♍ Virgo",
+      "♎ Libra",
+      "♏ Scorpio",
+      "♐ Sagittarius",
+      "♑ Capricorn",
+      "♒ Aquarius",
+      "♓ Pisces",
+    ]);
+
+    fireEvent.change(zodiacSelect, {
+      target: { value: "Pisces" },
+    });
+    expect(zodiacSelect).toHaveValue("Pisces");
+    expect(
+      screen.getByLabelText("ecliptic_latitude (degrees)"),
+    ).toHaveValue(0);
+    expect(
+      screen.getByLabelText("ecliptic_longitude (degrees)"),
+    ).toHaveValue(330);
+    fireEvent.change(zodiacSelect, {
+      target: { value: "" },
+    });
+    expect(zodiacSelect).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("ecliptic_longitude (degrees)"), {
+      target: { value: "345" },
+    });
+    expect(zodiacSelect).toHaveValue("Pisces");
+    fireEvent.change(screen.getByLabelText("ecliptic_latitude (degrees)"), {
+      target: { value: "1" },
+    });
+    expect(zodiacSelect).toHaveValue("Pisces");
+    fireEvent.change(screen.getByLabelText("ecliptic_longitude (degrees)"), {
+      target: { value: "15" },
+    });
+    expect(zodiacSelect).toHaveValue("Aries");
+    fireEvent.change(zodiacSelect, {
+      target: { value: "Pisces" },
+    });
+    expect(zodiacSelect).toHaveValue("Pisces");
+
     const starSelect = screen.getByTestId("star-cascade-select") as HTMLSelectElement;
     expect(Array.from(starSelect.options, (option) => option.text)).toEqual([
       "Star",

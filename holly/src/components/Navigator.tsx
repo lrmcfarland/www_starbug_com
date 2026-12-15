@@ -62,6 +62,72 @@ const STAR_CATALOG: Record<
   }
 };
 
+const ZODIAC: Record<
+  string,
+  { name: string; ecliptic_longitude: number; ecliptic_latitude: number;  }
+> = {
+  Aries: {
+    name: "♈ Aries",
+    ecliptic_longitude: 0,
+    ecliptic_latitude: 0,
+  },
+  Taurus: {
+    name: "♉ Taurus",
+    ecliptic_longitude: 30,
+    ecliptic_latitude: 0,
+  },
+  Gemini: {
+    name: "♊ Gemini",
+    ecliptic_longitude: 60,
+    ecliptic_latitude: 0,
+  },
+  Cancer: {
+    name: "♋ Cancer",
+    ecliptic_longitude: 90,
+    ecliptic_latitude: 0,
+  },
+  Leo: {
+    name: "♌ Leo",
+    ecliptic_longitude: 120,
+    ecliptic_latitude: 0,
+  },
+  Virgo: {
+    name: "♍ Virgo",
+    ecliptic_longitude: 150,
+    ecliptic_latitude: 0,
+  },
+  Libra: {
+    name: "♎ Libra",
+    ecliptic_longitude: 180,
+    ecliptic_latitude: 0,
+  },
+  Scorpio: {
+    name: "♏ Scorpio",
+    ecliptic_longitude: 210,
+    ecliptic_latitude: 0,
+  },
+  Sagittarius: {
+    name: "♐ Sagittarius",
+    ecliptic_longitude: 240,
+    ecliptic_latitude: 0,
+  },
+  Capricorn: {
+    name: "♑ Capricorn",
+    ecliptic_longitude: 270,
+    ecliptic_latitude: 0,
+  },
+  Aquarius: {
+    name: "♒ Aquarius",
+    ecliptic_longitude: 300,
+    ecliptic_latitude: 0,
+  },
+  Pisces: {
+    name: "♓ Pisces",
+    ecliptic_longitude: 330,
+    ecliptic_latitude: 0,
+  }
+};
+
 function normalizeAzimuth(value: number): number {
   return ((value % 360) + 360) % 360;
 }
@@ -662,6 +728,7 @@ type EcEqHzTranslationDisplayProps = {
   markedTime: string;
   observerLatitude: string;
   observerLongitude: string;
+  onZodiacSelection: (zodiacName: string) => void;
   onStarSelection: (starName: string) => void;
   onConvertEquatorialToEcliptic: (
     rightAscension: string,
@@ -691,6 +758,7 @@ function EcEqHzTranslationDisplay({
   markedTime,
   observerLatitude,
   observerLongitude,
+  onZodiacSelection,
   onStarSelection,
   onConvertEquatorialToEcliptic,
   onConvertEclipticToEquatorial,
@@ -708,10 +776,14 @@ function EcEqHzTranslationDisplay({
 }: EcEqHzTranslationDisplayProps) {
   const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
   const [declinationInput, setDeclinationInput] = useState("89.2641");
+  const [selectedZodiac, setSelectedZodiac] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
-  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("66.1015");
-  const [eclipticLongitudeInput, setEclipticLongitudeInput] =
-    useState("88.5676");
+  const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("0");
+  const [eclipticLongitudeInput, setEclipticLongitudeInput] = useState("0");
+  const previousEclipticCoordinates = useRef({
+    latitude: eclipticLatitudeInput,
+    longitude: eclipticLongitudeInput,
+  });
   const [altitudeInput, setAltitudeInput] = useState("0");
   const [azimuthInput, setAzimuthInput] = useState("0");
   const markedTimestamp = new Date(markedTime).getTime();
@@ -757,6 +829,11 @@ function EcEqHzTranslationDisplay({
     Number.isFinite(azimuthValue)
       ? { ...azimuth, value: azimuthValue }
       : null;
+
+  const zodiacList = Object.entries(ZODIAC).map(([name, coordinates]) => ({
+    name,
+    displayName: coordinates.name,
+  }));
 
   const starList = Object.entries(STAR_CATALOG).reduce<
     { constellation: string; stars: { name: string; ra: number; dec: number }[] }[]
@@ -810,6 +887,34 @@ function EcEqHzTranslationDisplay({
   }, [eclipticLongitude, markedTimestamp]);
 
   useEffect(() => {
+    const coordinatesChanged =
+      previousEclipticCoordinates.current.latitude !== eclipticLatitudeInput ||
+      previousEclipticCoordinates.current.longitude !== eclipticLongitudeInput;
+    previousEclipticCoordinates.current = {
+      latitude: eclipticLatitudeInput,
+      longitude: eclipticLongitudeInput,
+    };
+
+    if (!coordinatesChanged) return;
+
+    const longitude = Number(eclipticLongitudeInput);
+    const normalizedLongitude = longitude === 360 ? 0 : longitude;
+    const matchingZodiac =
+      eclipticLongitudeInput.trim() !== "" &&
+      Number.isFinite(normalizedLongitude) &&
+      normalizedLongitude >= 0 &&
+      normalizedLongitude < 360
+        ? Object.entries(ZODIAC).find(
+            ([, coordinates]) =>
+              normalizedLongitude >= coordinates.ecliptic_longitude &&
+              normalizedLongitude < coordinates.ecliptic_longitude + 30,
+          )?.[0] ?? null
+        : null;
+
+    setSelectedZodiac(matchingZodiac);
+  }, [eclipticLatitudeInput, eclipticLongitudeInput, selectedZodiac]);
+
+  useEffect(() => {
     if (altitude?.timestamp === markedTimestamp) {
       setAltitudeInput(String(altitude.value));
     }
@@ -837,6 +942,36 @@ function EcEqHzTranslationDisplay({
               <legend>Ecliptic coordinates</legend>
               <table className="navigator-translation-table">
                 <tbody>
+                  <tr>
+                    <th scope="row"></th>
+                    <td colSpan={2} scope="row">
+                      <select
+                        aria-label="Zodiac"
+                        value={selectedZodiac ?? ""}
+                        onChange={(event) => {
+                          const zodiacName = event.currentTarget.value;
+                          setSelectedZodiac(zodiacName || null);
+                          const zodiacCoordinates = ZODIAC[zodiacName];
+                          if (!zodiacCoordinates) return;
+                          setEclipticLatitudeInput(
+                            String(zodiacCoordinates.ecliptic_latitude),
+                          );
+                          setEclipticLongitudeInput(
+                            String(zodiacCoordinates.ecliptic_longitude),
+                          );
+                          onZodiacSelection(zodiacName);
+                        }}
+                        className="navigator-cascade-select navigator-zodiac-select"
+                      >
+                        <option value="">Zodiac</option>
+                        {zodiacList.map((zodiac) => (
+                          <option key={zodiac.name} value={zodiac.name}>
+                            {zodiac.displayName}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
                   <tr>
                     <th title="Ecliptic Latitude" scope="row">Lat.</th>
                     <td>
@@ -2079,6 +2214,25 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     setTranslationError(null);
   }
 
+  function handleZodiacSelection(zodiacName: string) {
+    const zodiacCoordinates = ZODIAC[zodiacName];
+    if (!zodiacCoordinates) {
+      setTranslationError(`Coordinates for ${zodiacName} not found.`);
+      return;
+    }
+    setEclipticLatitude({
+      timestamp: new Date(markedTime).getTime(),
+      value: zodiacCoordinates.ecliptic_latitude,
+      units: "degrees",
+    });
+    setEclipticLongitude({
+      timestamp: new Date(markedTime).getTime(),
+      value: zodiacCoordinates.ecliptic_longitude,
+      units: "degrees",
+    });
+    setTranslationError(null);
+  }
+
   function handleConvertEquatorialToHorizontal(
     rightAscensionInput: string,
     declinationInput: string,
@@ -2210,6 +2364,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           markedTime={markedTime}
           observerLatitude={observerLatitude}
           observerLongitude={observerLongitude}
+          onZodiacSelection={handleZodiacSelection}
           onStarSelection={handleStarSelection}
           onConvertEquatorialToEcliptic={handleConvertEq2Ec}
           onConvertEclipticToEquatorial={handleConvertEc2Eq}
