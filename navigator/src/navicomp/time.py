@@ -29,6 +29,7 @@ logging.basicConfig(
 )
 
 timezone_pattern = re.compile(r"^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$")
+_tzf = TimezoneFinder()
 
 
 def add_timezone(tree: list[dict], parts: list[str], code: str) -> None:
@@ -96,23 +97,27 @@ def timezones() -> str:
 
 
 def timezone_from_coordinates(
-    latitude: ValueWithUnits, longitude: ValueWithUnits
+    latitude: ValueWithUnits,
+    longitude: ValueWithUnits,
+    tzf: TimezoneFinder | None = None,
 ) -> str:
     """Get the timezone from latitude and longitude.
 
     Args:
         latitude (ValueWithUnits): Latitude in decimal degrees.
         longitude (ValueWithUnits): Longitude in decimal degrees.
+        tzf (TimezoneFinder): The timezone finder instance.
 
     Returns:
         str: The timezone for the given coordinates.
     """
-    tf = TimezoneFinder()  # TODO persist for performance.
     lat = find_degrees(latitude, "timezone_from_coordinates")
     lon = find_degrees(longitude, "timezone_from_coordinates")
 
+    finder = _tzf if tzf is None else tzf
+
     try:
-        timezone = tf.timezone_at(lat=lat, lng=lon)
+        timezone = finder.timezone_at(lat=lat, lng=lon)
         if timezone:
             return timezone
     except ValueError as e:

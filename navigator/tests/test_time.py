@@ -166,6 +166,25 @@ class TestTimeZones:
         result = navicomp.time.timezone_from_coordinates(latitude, longitude)
         assert result == expected
 
+    def test_timezone_from_coordinates_uses_provided_finder(self):
+        class StubTimezoneFinder:
+            def __init__(self):
+                self.request = None
+
+            def timezone_at(self, *, lat: float, lng: float):
+                self.request = {"lat": lat, "lng": lng}
+                return "America/Los_Angeles"
+
+        finder = StubTimezoneFinder()
+        result = navicomp.time.timezone_from_coordinates(
+            ValueWithUnits(value=37.7749, units="degrees"),
+            ValueWithUnits(value=-122.4194, units="degrees"),
+            tzf=finder,
+        )
+
+        assert result == "America/Los_Angeles"
+        assert finder.request == {"lat": 37.7749, "lng": -122.4194}
+
 
 class TestJulianDay:
 
