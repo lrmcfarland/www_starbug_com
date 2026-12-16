@@ -8,7 +8,7 @@ import pytest
 
 from navicomp import ValueWithUnits
 import navicomp.time
-from navicomp.transforms import dms_to_degrees
+from navicomp.transforms.units import dms_to_degrees
 
 
 class TestTimeZones:
@@ -54,6 +54,18 @@ class TestTimeZones:
         assert tzones[14]["zones"][40]["city"] == "UTC"
         assert tzones[14]["zones"][-1]["city"] == "Zulu"
 
+    def test_available_timezones_includes_nonzero_gmt_offsets(self, monkeypatch):
+        monkeypatch.setattr(navicomp.time, "available_timezones", lambda: {"UTC"})
+
+        tzones = json.loads(navicomp.time.timezones())
+        etc = next(zone for zone in tzones if zone["zone"] == "Etc")
+        timezone_codes = {zone["code"] for zone in etc["zones"]}
+
+        assert timezone_codes == {
+            *(f"Etc/GMT+{offset}" for offset in range(1, 13)),
+            *(f"Etc/GMT-{offset}" for offset in range(1, 15)),
+        }
+
     @pytest.mark.parametrize(
         ("a_datetime", "expected"),
         [
@@ -66,6 +78,112 @@ class TestTimeZones:
     def test_utc(self, a_datetime: datetime, expected: str):
         """Test datetime timezone names."""
         assert a_datetime.tzname() == expected
+
+    @pytest.mark.parametrize(
+        ("latitude", "longitude", "expected"),
+        [
+            (
+                ValueWithUnits(value=34.0522, units="degrees"),
+                ValueWithUnits(value=-118.2437, units="degrees"),
+                "America/Los_Angeles",
+            ),
+            (
+                ValueWithUnits(value=19.4326, units="degrees"),
+                ValueWithUnits(value=-99.1332, units="degrees"),
+                "America/Mexico_City",
+            ),
+            (
+                ValueWithUnits(value=40.7128, units="degrees"),
+                ValueWithUnits(value=-74.0060, units="degrees"),
+                "America/New_York",
+            ),
+            (
+                ValueWithUnits(value=-23.5505, units="degrees"),
+                ValueWithUnits(value=-46.6333, units="degrees"),
+                "America/Sao_Paulo",
+            ),
+            (
+                ValueWithUnits(value=28.6139, units="degrees"),
+                ValueWithUnits(value=77.2090, units="degrees"),
+                "Asia/Kolkata",
+            ),
+            (
+                ValueWithUnits(value=39.9042, units="degrees"),
+                ValueWithUnits(value=116.4074, units="degrees"),
+                "Asia/Shanghai",
+            ),
+            (
+                ValueWithUnits(value=1.3521, units="degrees"),
+                ValueWithUnits(value=103.8198, units="degrees"),
+                "Asia/Singapore",
+            ),
+            (
+                ValueWithUnits(value=35.6895, units="degrees"),
+                ValueWithUnits(value=139.6917, units="degrees"),
+                "Asia/Tokyo",
+            ),
+            (
+                ValueWithUnits(value=-33.8688, units="degrees"),
+                ValueWithUnits(value=151.2093, units="degrees"),
+                "Australia/Sydney",
+            ),
+            (
+                ValueWithUnits(value=52.5200, units="degrees"),
+                ValueWithUnits(value=13.4050, units="degrees"),
+                "Europe/Berlin",
+            ),
+            (
+                ValueWithUnits(value=51.5074, units="degrees"),
+                ValueWithUnits(value=-0.1278, units="degrees"),
+                "Europe/London",
+            ),
+            (
+                ValueWithUnits(value=55.7558, units="degrees"),
+                ValueWithUnits(value=37.6173, units="degrees"),
+                "Europe/Moscow",
+            ),
+            (
+                ValueWithUnits(value=48.8566, units="degrees"),
+                ValueWithUnits(value=2.3522, units="degrees"),
+                "Europe/Paris",
+            ),
+            (
+                ValueWithUnits(value=41.9028, units="degrees"),
+                ValueWithUnits(value=12.4964, units="degrees"),
+                "Europe/Rome",
+            ),
+            (
+                ValueWithUnits(value=-36.8509, units="degrees"),
+                ValueWithUnits(value=174.7645, units="degrees"),
+                "Pacific/Auckland",
+            ),
+        ],
+    )
+    def test_timezone_from_coordinates(
+        self, latitude: ValueWithUnits, longitude: ValueWithUnits, expected: str
+    ):
+        """Test timezone retrieval from coordinates."""
+        result = navicomp.time.timezone_from_coordinates(latitude, longitude)
+        assert result == expected
+
+    def test_timezone_from_coordinates_uses_provided_finder(self):
+        class StubTimezoneFinder:
+            def __init__(self):
+                self.request = None
+
+            def timezone_at(self, *, lat: float, lng: float):
+                self.request = {"lat": lat, "lng": lng}
+                return "America/Los_Angeles"
+
+        finder = StubTimezoneFinder()
+        result = navicomp.time.timezone_from_coordinates(
+            ValueWithUnits(value=37.7749, units="degrees"),
+            ValueWithUnits(value=-122.4194, units="degrees"),
+            tzf=finder,
+        )
+
+        assert result == "America/Los_Angeles"
+        assert finder.request == {"lat": 37.7749, "lng": -122.4194}
 
 
 class TestJulianDay:
@@ -345,10 +463,10 @@ class TestMeeus:
             (
                 datetime(1987, 4, 10, 19, 21, tzinfo=ZoneInfo("UTC")),
                 {
-                    "nutation longitude": ValueWithUnits(
+                    "nutation_longitude": ValueWithUnits(
                         value=dms_to_degrees(0, 0, -3.788), units="degrees"
                     ),
-                    "nutation obliquity": ValueWithUnits(
+                    "nutation_obliquity": ValueWithUnits(
                         value=dms_to_degrees(0, 0, 9.443), units="degrees"
                     ),
                 },
@@ -368,23 +486,23 @@ class TestMeeus:
         """
         result = navicomp.time.Meeus.nutations_simple(a_datetime)
 
-        assert "nutation longitude" in result
-        assert "nutation obliquity" in result
+        assert "nutation_longitude" in result
+        assert "nutation_obliquity" in result
 
         assert (
-            result["nutation longitude"]["units"]
-            == expected["nutation longitude"]["units"]
+            result["nutation_longitude"]["units"]
+            == expected["nutation_longitude"]["units"]
         )
-        assert result["nutation longitude"]["value"] == pytest.approx(
-            expected["nutation longitude"]["value"], abs=absolute_tolerance
+        assert result["nutation_longitude"]["value"] == pytest.approx(
+            expected["nutation_longitude"]["value"], abs=absolute_tolerance
         )
 
         assert (
-            result["nutation obliquity"]["units"]
-            == expected["nutation obliquity"]["units"]
+            result["nutation_obliquity"]["units"]
+            == expected["nutation_obliquity"]["units"]
         )
-        assert result["nutation obliquity"]["value"] == pytest.approx(
-            expected["nutation obliquity"]["value"], abs=absolute_tolerance
+        assert result["nutation_obliquity"]["value"] == pytest.approx(
+            expected["nutation_obliquity"]["value"], abs=absolute_tolerance
         )
 
     @pytest.mark.parametrize(
@@ -418,7 +536,7 @@ class TestMeeus:
             absolute_tolerance (float): The absolute tolerance for the approximation.
         """
         result = navicomp.time.Meeus.obliquity_true(a_datetime)
-        assert result["obliquity true"]["value"] == pytest.approx(
+        assert result["obliquity_true"]["value"] == pytest.approx(
             expected, abs=absolute_tolerance
         )
 

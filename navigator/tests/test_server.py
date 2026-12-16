@@ -33,6 +33,16 @@ class TestTimezoneAPI:
         assert isinstance(data, list)
         assert all("zone" in item and "zones" in item for item in data)
 
+    def test_timezone_from_coordinates(self, app):
+        response = app.test_client().post(
+            "/api/timezone_from_coordinates",
+            json={"latitude": 37.7749, "longitude": -122.4194},
+        )
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        assert "timezone" in data
+        assert data["timezone"] == "America/Los_Angeles"
+
 
 class TestJulianDateAPI:
 
@@ -221,6 +231,49 @@ class TestERA:
         assert response.status_code == 500
         data = json.loads(response.data)
         assert "error" in data
+
+
+class TestObliquityAPI:
+
+    def test_valid_obliquity(self, app):
+        response = app.test_client().post(
+            "/api/obliquity",
+            json={"datetime": "1987-04-10T19:21:00+00:00"},
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+
+        assert data["obliquity_mean"]["units"] == "degrees"
+        assert data["obliquity_mean"]["value"] == pytest.approx(
+            23.44094620360714, abs=1e-9
+        )
+        assert data["obliquity_true"]["units"] == "degrees"
+        assert data["obliquity_true"]["value"] == pytest.approx(
+            23.443580553094874, abs=1e-9
+        )
+        assert data["nutation"]["nutation_longitude"]["units"] == "degrees"
+        assert data["nutation"]["nutation_longitude"]["value"] == pytest.approx(
+            -0.0010958183550053163, abs=1e-9
+        )
+        assert data["nutation"]["nutation_obliquity"]["units"] == "degrees"
+        assert data["nutation"]["nutation_obliquity"]["value"] == pytest.approx(
+            0.0026343494877339156, abs=1e-9
+        )
+
+    def test_missing_datetime(self, app):
+        response = app.test_client().post("/api/obliquity", json={})
+
+        assert response.status_code == 400
+        assert response.get_json() == {"error": "Missing 'datetime' in request body"}
+
+    def test_invalid_datetime_format(self, app):
+        response = app.test_client().post(
+            "/api/obliquity", json={"datetime": "invalid_format"}
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
 
 
 class TestEq2EcAPI:
