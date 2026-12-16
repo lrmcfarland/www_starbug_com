@@ -774,8 +774,8 @@ function EcEqHzTranslationDisplay({
   isDMSFormat,
   isAzimuthSouth,
 }: EcEqHzTranslationDisplayProps) {
-  const [rightAscensionInput, setRightAscensionInput] = useState("2.5303");
-  const [declinationInput, setDeclinationInput] = useState("89.2641");
+  const [rightAscensionInput, setRightAscensionInput] = useState("0");
+  const [declinationInput, setDeclinationInput] = useState("0");
   const [selectedZodiac, setSelectedZodiac] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [eclipticLatitudeInput, setEclipticLatitudeInput] = useState("0");
@@ -794,25 +794,25 @@ function EcEqHzTranslationDisplay({
   const altitudeValue = Number(altitudeInput);
   const azimuthValue = Number(azimuthInput);
   const displayedRightAscension =
-    rightAscension?.timestamp === markedTimestamp &&
+    rightAscension !== null &&
     rightAscensionInput.trim() !== "" &&
     Number.isFinite(rightAscensionValue)
       ? { ...rightAscension, value: rightAscensionValue }
       : null;
   const displayedDeclination =
-    declination?.timestamp === markedTimestamp &&
+    declination !== null &&
     declinationInput.trim() !== "" &&
     Number.isFinite(declinationValue)
       ? { ...declination, value: declinationValue }
       : null;
   const displayedEclipticLatitude =
-    eclipticLatitude?.timestamp === markedTimestamp &&
+    eclipticLatitude !== null &&
     eclipticLatitudeInput.trim() !== "" &&
     Number.isFinite(eclipticLatitudeValue)
       ? { ...eclipticLatitude, value: eclipticLatitudeValue }
       : null;
   const displayedEclipticLongitude =
-    eclipticLongitude?.timestamp === markedTimestamp &&
+    eclipticLongitude !== null &&
     eclipticLongitudeInput.trim() !== "" &&
     Number.isFinite(eclipticLongitudeValue)
       ? { ...eclipticLongitude, value: eclipticLongitudeValue }

@@ -205,7 +205,7 @@ describe("Navigator", () => {
     expect(JSON.parse(eraCall[1].body).datetime).toBeTruthy();
   });
 
-  it("converts between equatorial, ecliptic, and horizontal coordinates on request", async () => {
+  it("converts coordinates and preserves displays when marked time changes", async () => {
     const responses: Record<string, unknown> = {
       "/api/timezones": [],
       "/api/julian_day": { julian_day: { value: 2461311.5, units: "days" } },
@@ -244,11 +244,11 @@ describe("Navigator", () => {
     const initialRightAscensionInput = screen.getByLabelText(
       "Right ascension (hours)",
     );
-    expect(initialRightAscensionInput).toHaveValue(2.5303);
+    expect(initialRightAscensionInput).toHaveValue(0);
     expect(initialRightAscensionInput).toHaveAttribute("min", "0");
     expect(initialRightAscensionInput).toHaveAttribute("max", "24");
     const declinationInput = screen.getByLabelText("Declination (degrees)");
-    expect(declinationInput).toHaveValue(89.2641);
+    expect(declinationInput).toHaveValue(0);
     expect(declinationInput).toHaveAttribute("min", "-90");
     expect(declinationInput).toHaveAttribute("max", "90");
 
@@ -301,6 +301,53 @@ describe("Navigator", () => {
       target: { value: "Pisces" },
     });
     expect(zodiacSelect).toHaveValue("Pisces");
+
+    const eclipticLatitudeDisplay = document.querySelector(
+      ".navigator-ecliptic-latitude-value",
+    )!;
+    const eclipticLongitudeDisplay = document.querySelector(
+      ".navigator-ecliptic-longitude-value",
+    )!;
+    fireEvent.change(screen.getByTestId("star-cascade-select"), {
+      target: { value: "Aldebaran" },
+    });
+    const rightAscensionDisplay = document.querySelector(
+      ".navigator-right-ascension-value",
+    )!;
+    const declinationDisplay = document.querySelector(
+      ".navigator-declination-value",
+    )!;
+    await waitFor(() => {
+      expect(eclipticLatitudeDisplay).not.toHaveTextContent("TBD");
+      expect(eclipticLongitudeDisplay).not.toHaveTextContent("TBD");
+      expect(rightAscensionDisplay).not.toHaveTextContent("TBD");
+      expect(declinationDisplay).not.toHaveTextContent("TBD");
+    });
+    const eclipticLatitudeBeforeTimeChange =
+      eclipticLatitudeDisplay.textContent;
+    const eclipticLongitudeBeforeTimeChange =
+      eclipticLongitudeDisplay.textContent;
+    const rightAscensionBeforeTimeChange = rightAscensionDisplay.textContent;
+    const declinationBeforeTimeChange = declinationDisplay.textContent;
+    const markedTimeInput = document.querySelector<HTMLInputElement>(
+      ".date-time-picker",
+    )!;
+    const markedTimeBeforeChange = markedTimeInput.value;
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    fireEvent.click(screen.getByRole("button", { name: "Mark" }));
+    await waitFor(() =>
+      expect(markedTimeInput.value).not.toBe(markedTimeBeforeChange),
+    );
+    expect(eclipticLatitudeDisplay).toHaveTextContent(
+      eclipticLatitudeBeforeTimeChange!,
+    );
+    expect(eclipticLongitudeDisplay).toHaveTextContent(
+      eclipticLongitudeBeforeTimeChange!,
+    );
+    expect(rightAscensionDisplay).toHaveTextContent(
+      rightAscensionBeforeTimeChange!,
+    );
+    expect(declinationDisplay).toHaveTextContent(declinationBeforeTimeChange!);
 
     const starSelect = screen.getByTestId("star-cascade-select") as HTMLSelectElement;
     expect(Array.from(starSelect.options, (option) => option.text)).toEqual([
