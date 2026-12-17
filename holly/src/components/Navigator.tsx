@@ -1089,38 +1089,6 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th title="Right ascension" scope="row">
-                      R.A.
-                    </th>
-                    <td>
-                      <input
-                        className="navigator-location-input"
-                        aria-label="Right ascension (hours)"
-                        type="number"
-                        min="0"
-                        max="24"
-                        step="any"
-                        value={rightAscensionInput}
-                        onChange={(event) => {
-                          setSelectedStar(null);
-                          setRightAscensionInput(event.currentTarget.value);
-                        }}
-                      />
-                    </td>
-                    <td className="navigator-right-ascension-value">
-                      {displayedRightAscension
-                        ? formatSiderealMeasurement(
-                            displayedRightAscension,
-                            isDMSFormat,
-                            {
-                              hourFormat: true,
-                              decimalPlaces,
-                            },
-                          )
-                        : "TBD"}
-                    </td>
-                  </tr>
-                  <tr>
                     <th title="Declination" scope="row">
                       Dec.
                     </th>
@@ -1146,6 +1114,38 @@ function EcEqHzTranslationDisplay({
                             isDMSFormat,
                             {
                               hourFormat: false,
+                              decimalPlaces,
+                            },
+                          )
+                        : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th title="Right ascension" scope="row">
+                      R.A.
+                    </th>
+                    <td>
+                      <input
+                        className="navigator-location-input"
+                        aria-label="Right ascension (hours)"
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="any"
+                        value={rightAscensionInput}
+                        onChange={(event) => {
+                          setSelectedStar(null);
+                          setRightAscensionInput(event.currentTarget.value);
+                        }}
+                      />
+                    </td>
+                    <td className="navigator-right-ascension-value">
+                      {displayedRightAscension
+                        ? formatSiderealMeasurement(
+                            displayedRightAscension,
+                            isDMSFormat,
+                            {
+                              hourFormat: true,
                               decimalPlaces,
                             },
                           )
@@ -1225,7 +1225,7 @@ function EcEqHzTranslationDisplay({
                       title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
                       scope="row"
                     >
-                      Az. {isAzimuthSouth ? "South" : "North"}
+                      Az. {isAzimuthSouth ? "S" : "N"}
                     </th>
                     <td>
                       <input
@@ -1255,7 +1255,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th title="Observer">Observer</th>
+                    <th title="Observer" colSpan={2}>Observer</th>
                   </tr>
                   <tr>
                     <td>Lat.</td>

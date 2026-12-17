@@ -476,7 +476,7 @@ describe("Navigator", () => {
       ).toHaveTextContent("35°00'00.00");
       expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
-      expect(screen.getByText("Az. North", { selector: "th" })).toHaveAttribute(
+      expect(screen.getByText("Az. N", { selector: "th" })).toHaveAttribute(
         "title",
         "Azimuth from North",
       );
@@ -485,7 +485,7 @@ describe("Navigator", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
-      expect(screen.getByText("Az. South", { selector: "th" })).toHaveAttribute(
+      expect(screen.getByText("Az. S", { selector: "th" })).toHaveAttribute(
         "title",
         "Azimuth from South",
       );
