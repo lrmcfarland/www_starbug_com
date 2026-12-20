@@ -296,6 +296,16 @@ select {
   font-size: inherit;
 }
 
+.navigator-arrow-button {
+  color: #add8e6;
+  background: #102a43;
+  border-color: #87ceeb;
+}
+
+.navigator-arrow-button:hover {
+  color: #87ceeb;
+}
+
 .navigator-data-table th,
 .navigator-location-table th,
 .navigator-options-table th,

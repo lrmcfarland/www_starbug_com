@@ -1031,10 +1031,12 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        aria-label="To equatorial"
+                        title="To equatorial"
                         onClick={() =>
                           onConvertEclipticToEquatorial(
                             eclipticLatitudeInput,
@@ -1042,7 +1044,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To equatorial
+                        <span aria-hidden="true">⬇</span>
                       </button>
                     </td>
                   </tr>
@@ -1054,10 +1056,11 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To ecliptic"
                         onClick={() =>
                           onConvertEquatorialToEcliptic(
                             rightAscensionInput,
@@ -1065,12 +1068,9 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To ecliptic
+                        <span aria-hidden="true">⬆</span>
                       </button>
                     </td>
-                  </tr>
-                  <tr>
-                    <th scope="row"></th>
                     <td colSpan={2} scope="row">
                       <CascadeSelect
                         value={selectedStar}
@@ -1153,10 +1153,11 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To horizontal"
                         onClick={() =>
                           onConvertEquatorialToHorizontal(
                             rightAscensionInput,
@@ -1164,7 +1165,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To horizontal
+                        <span aria-hidden="true">⬇</span>
                       </button>
                     </td>
                   </tr>
@@ -1176,10 +1177,11 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To equatorial"
                         onClick={() =>
                           onConvertHorizontalToEquatorial(
                             altitudeInput,
@@ -1187,7 +1189,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To equatorial
+                        <span aria-hidden="true">⬆</span>
                       </button>
                     </td>
                   </tr>
