@@ -535,6 +535,116 @@ function ObserverLocationDisplay({
   );
 }
 
+type SunPositionDisplayProps = {
+  markedTime: string;
+  sunError: string | null;
+  sunRA: TimestampedMeasurement | null;
+  sunDec: TimestampedMeasurement | null;
+  sunAlt: TimestampedMeasurement | null;
+  sunAz: TimestampedMeasurement | null;
+  sunRange: TimestampedMeasurement | null;
+  decimalPlaces: number;
+  isDMSFormat: boolean;
+  isAzimuthSouth: boolean;
+};
+
+function SunPositionDisplay({
+  markedTime,
+  sunError,
+  sunRA,
+  sunDec,
+  sunAlt,
+  sunAz,
+  sunRange,
+  decimalPlaces,
+  isDMSFormat,
+  isAzimuthSouth,
+}: SunPositionDisplayProps) {
+
+  const markedTimestamp = new Date(markedTime).getTime();
+  return (
+    <>
+      <div className="navigator-sun-position-content">
+        <fieldset>
+          <legend>Sun</legend>
+          <table className="navigator-data-table">
+            <tbody>
+              <tr>
+                <th scope="row">Time</th>
+                <td>{markedTime}</td>
+              </tr>
+              <tr>
+                <th scope="row">R.A.</th>
+                <td className="navigator-sun-ra-value">
+                  {sunRA?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunRA, isDMSFormat, {
+                        hourFormat: true,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Dec</th>
+                <td className="navigator-sun-dec-value">
+                  {sunDec?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunDec, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Alt.</th>
+                <td className="navigator-sun-alt-value">
+                  {sunAlt?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunAlt, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th
+                  title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
+                  scope="row"
+                >
+                  Az. {isAzimuthSouth ? "S" : "N"}
+                </th>
+                <td className="navigator-sun-az-value">
+                  {sunAz?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunAz, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Range</th>
+                <td className="navigator-sun-range-value">
+                  {sunRange?.timestamp === markedTimestamp
+                    ? formatDecimal(sunRange.value, sunRange.units, {
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {sunError && (
+            <p className="navigator-sun-position-error" role="status">
+              {sunError}
+            </p>
+          )}
+        </fieldset>
+      </div>
+    </>
+  );
+}
+
 type SiderealTimeDisplayProps = {
   markedTime: string;
   julianDay: TimestampedMeasurement | null;
@@ -1433,16 +1543,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     longitude: observerLongitude,
   });
 
+  const [sunRA, setSunRA] = useState<TimestampedMeasurement | null>(null);
+  const [sunDec, setSunDec] = useState<TimestampedMeasurement | null>(null);
+  const [sunAlt, setSunAlt] = useState<TimestampedMeasurement | null>(null);
+  const [sunAz, setSunAz] = useState<TimestampedMeasurement | null>(null);
+  const [sunRange, setSunRange] = useState<TimestampedMeasurement | null>(null);
+  const [sunError, setSunError] = useState<string | null>(null);
+
   const [julianDay, setJulianDay] = useState<TimestampedMeasurement | null>(
     null,
   );
   const [julianDayError, setJulianDayError] = useState<string | null>(null);
 
-  const [obliquityMean, setObliquityMean] =
-    useState<TimestampedMeasurement | null>(null);
   const [nutationLongitude, setNutationLongitude] =
     useState<TimestampedMeasurement | null>(null);
   const [nutationObliquity, setNutationObliquity] =
+    useState<TimestampedMeasurement | null>(null);
+  const [obliquityMean, setObliquityMean] =
     useState<TimestampedMeasurement | null>(null);
   const [obliquityTrue, setObliquityTrue] =
     useState<TimestampedMeasurement | null>(null);
@@ -1545,6 +1662,49 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       isCurrentRequest = false;
     };
   }, [markedTime]);
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+    setSunRA(null);
+    setSunDec(null);
+    setSunAlt(null);
+    setSunAz(null);
+    setSunRange(null);
+    setSunError(null);
+
+    const latitude = Number(observerLatitude);
+    const longitude = Number(observerLongitude);
+    if (
+      observerLatitude.trim() === "" ||
+      observerLongitude.trim() === "" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      if (observerLatitude.trim() !== "" || observerLongitude.trim() !== "") {
+        setSunError(
+          "Enter valid observer latitude and longitude to calculate the Sun position.",
+        );
+      }
+      return () => {
+        isCurrentRequest = false;
+      };
+    }
+
+    const backendLongitude = convertLongitudeToBackendWest(
+      longitude,
+      isLongitudeWest,
+    );
+    void fetchSunPosition(markedTime, latitude, backendLongitude, () =>
+      isCurrentRequest,
+    );
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [markedTime, observerLatitude, observerLongitude, isLongitudeWest]);
 
   useEffect(() => {
     if (previousIsLongitudeWest.current !== isLongitudeWest) {
@@ -1678,6 +1838,73 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     } catch (requestError) {
       if (isCurrentRequest()) {
         setJulianDayError(getRequestErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function fetchSunPosition(
+    datetime: string,
+    latitude: number,
+    longitude: number,
+    isCurrentRequest: () => boolean = () => true,
+  ) {
+    try {
+      const response = await fetch("/api/sun_position", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          datetime,
+          "observer latitude": { value: latitude, units: "degrees" },
+          "observer longitude": { value: longitude, units: "degrees" },
+        }),
+      });
+      const data: {
+        right_ascension?: Measurement;
+        declination?: Measurement;
+        altitude?: Measurement;
+        azimuth?: Measurement;
+        distance?: Measurement;
+        error?: string;
+      } = await response.json();
+
+      if (
+        !response.ok ||
+        data.right_ascension === undefined ||
+        data.declination === undefined ||
+        data.altitude === undefined ||
+        data.azimuth === undefined ||
+        data.distance === undefined ||
+        !Number.isFinite(data.right_ascension.value) ||
+        !Number.isFinite(data.declination.value) ||
+        !Number.isFinite(data.altitude.value) ||
+        !Number.isFinite(data.azimuth.value) ||
+        !Number.isFinite(data.distance.value) ||
+        typeof data.right_ascension.units !== "string" ||
+        typeof data.declination.units !== "string" ||
+        typeof data.altitude.units !== "string" ||
+        typeof data.azimuth.units !== "string" ||
+        typeof data.distance.units !== "string"
+      ) {
+        throw new Error(data.error ?? "Unable to retrieve Sun position");
+      }
+
+      if (isCurrentRequest()) {
+        const timestamp = new Date(datetime).getTime();
+        setSunRA({ timestamp, ...data.right_ascension });
+        setSunDec({ timestamp, ...data.declination });
+        setSunAlt({ timestamp, ...data.altitude });
+        setSunAz({
+          timestamp,
+          ...data.azimuth,
+          value: convertSouthAzimuthToNorth(data.azimuth.value),
+        });
+        setSunRange({ timestamp, ...data.distance });
+        setSunError(null);
+      }
+    } catch (requestError) {
+      if (isCurrentRequest()) {
+        console.error("Error fetching Sun position:", requestError);
+        setSunError(getRequestErrorMessage(requestError));
       }
     }
   }
@@ -2342,6 +2569,20 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           onObserverLongitudeChange={setObserverLongitude}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
+        />
+      </div>
+      <div className="starbug-card">
+        <SunPositionDisplay
+          markedTime={markedTime}
+          sunError={sunError}
+          sunRA={sunRA}
+          sunDec={sunDec}
+          sunAlt={sunAlt}
+          sunAz={sunAz}
+          sunRange={sunRange}
+          decimalPlaces={decimalPlaces}
+          isDMSFormat={isDMSFormat}
+          isAzimuthSouth={false}
         />
       </div>
       <div className="starbug-card">

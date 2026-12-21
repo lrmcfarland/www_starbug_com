@@ -518,6 +518,48 @@ class TestEq2HzAPI:
             "error": f"Missing '{missing_field}' in request body"
         }
 
+
+class TestSunPositionAPI:
+
+    def test_valid_sun_position(self, app):
+        response = app.test_client().post(
+            "/api/sun_position",
+            json={
+                "datetime": "1992-10-13T00:00:00+00:00",
+                "observer latitude": {"value": 38.9214, "units": "degrees"},
+                "observer longitude": {"value": 77.0656, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(13.225389, abs=1e-3)
+        assert data["declination"]["units"] == "degrees"
+        assert data["distance"]["units"] == "light minutes"
+        assert data["altitude"]["units"] == "degrees"
+        assert data["azimuth"]["units"] == "degrees"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"observer latitude": {"value": 0, "units": "degrees"}},
+            {
+                "datetime": "1992-10-13T00:00:00+00:00",
+                "observer longitude": {"value": 0, "units": "degrees"},
+            },
+            {
+                "datetime": "1992-10-13T00:00:00+00:00",
+                "observer latitude": {"value": 0, "units": "degrees"},
+            },
+        ],
+    )
+    def test_missing_required_fields(self, app, payload):
+        response = app.test_client().post("/api/sun_position", json=payload)
+
+        assert response.status_code == 400
+        assert "error" in response.get_json()
+
     def test_invalid_datetime(self, app):
         response = app.test_client().post(
             "/api/eq2hz",
