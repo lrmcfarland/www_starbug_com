@@ -687,10 +687,11 @@ function SiderealTimeDisplay({
   return (
     <>
       <div className="navigator-sidereal-content">
-        <fieldset>
-          <legend>Sidereal Time</legend>
-          <table className="navigator-data-table">
-            <tbody>
+        <details>
+          <summary>Sidereal Time</summary>
+          <fieldset aria-label="Sidereal Time">
+            <table className="navigator-data-table">
+              <tbody>
               <tr>
                 <th scope="row">Time</th>
                 <td>{markedTime}</td>
@@ -832,9 +833,10 @@ function SiderealTimeDisplay({
                     : "TBD"}
                 </td>
               </tr>
-            </tbody>
-          </table>
-        </fieldset>
+              </tbody>
+            </table>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -1051,8 +1053,9 @@ function EcEqHzTranslationDisplay({
   return (
     <>
       <div className="navigator-translation-display">
-        <fieldset>
-          <legend>Coordinate Translation</legend>
+        <details>
+          <summary>Coordinate Translation</summary>
+          <fieldset aria-label="Coordinate Translation">
           <div className="navigator-translation-content">
             <fieldset>
               <legend>Ecliptic coordinates</legend>
@@ -1415,7 +1418,8 @@ function EcEqHzTranslationDisplay({
               </table>
             </fieldset>
           </div>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -1445,8 +1449,9 @@ function OptionsDisplay({
   return (
     <>
       <div className="navigator-options-content">
-        <fieldset>
-          <legend>Options</legend>
+        <details>
+          <summary>Options</summary>
+          <fieldset aria-label="Options">
           <table className="navigator-options-table">
             <tbody>
               <tr>
@@ -1518,7 +1523,8 @@ function OptionsDisplay({
               </tr>
             </tbody>
           </table>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -2678,8 +2684,9 @@ function ReferencesDisplay() {
   return (
     <>
       <div className="navigator-references-content">
-        <fieldset>
-          <legend>References</legend>
+        <details>
+          <summary>References</summary>
+          <fieldset aria-label="References">
           <ul>
             {references.map((ref) => (
               <li key={ref.url}>
@@ -2689,7 +2696,8 @@ function ReferencesDisplay() {
               </li>
             ))}
           </ul>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );

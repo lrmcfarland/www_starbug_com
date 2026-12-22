@@ -81,6 +81,60 @@ describe("Navigator", () => {
     vi.useRealTimers();
   });
 
+  it("allows the Sidereal Time section to collapse and expand", () => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => (url === "/api/timezones" ? [] : {}),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    const summary = screen.getByText("Sidereal Time");
+    const section = summary.closest("details");
+    expect(section).not.toHaveAttribute("open");
+
+    fireEvent.click(summary);
+
+    expect(section).toHaveAttribute("open");
+    expect(
+      within(screen.getByRole("group", { name: "Sidereal Time" })).getByRole(
+        "row",
+        { name: /^Time\b/ },
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(summary);
+
+    expect(section).not.toHaveAttribute("open");
+
+    fireEvent.click(summary);
+
+    expect(section).toHaveAttribute("open");
+    expect(
+      screen.getByRole("group", { name: "Sidereal Time" }),
+    ).toBeInTheDocument();
+  });
+
+  it("allows Coordinate Translation, Options, and References to expand", () => {
+    render(<Navigator />);
+
+    for (const name of ["Coordinate Translation", "Options", "References"]) {
+      const summary = screen.getByText(name);
+      const section = summary.closest("details");
+
+      expect(section).not.toHaveAttribute("open");
+
+      fireEvent.click(summary);
+
+      expect(section).toHaveAttribute("open");
+    }
+
+    expect(screen.getByRole("link", { name: "Sidereal time" })).toBeVisible();
+  });
+
   it("refreshes the Sun position when observer coordinates and marked time change", async () => {
     const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
       Promise.resolve({
@@ -119,6 +173,7 @@ describe("Navigator", () => {
       document.querySelector(".navigator-sun-az-value"),
     ).toHaveTextContent(`270°00'00.00"`);
 
+    fireEvent.click(screen.getByText("Options"));
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
     expect(sunRightAscension).toHaveTextContent("1.25 hours");
     expect(document.querySelector(".navigator-sun-dec-value")).toHaveTextContent(
@@ -229,6 +284,8 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    fireEvent.click(screen.getByText("Sidereal Time"));
+
     const julianDayElement = await screen.findByText(/2461311.5/);
     expect(julianDayElement).toBeInTheDocument();
     expect(document.querySelector(".navigator-data-table")).toBeInTheDocument();
@@ -267,6 +324,7 @@ describe("Navigator", () => {
       screen.getByRole("row", { name: /^True\b/ }),
     ).toHaveTextContent("23°26'36.96\"");
 
+    fireEvent.click(screen.getByText("Options"));
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
     expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent(
       "1.50 hours",
@@ -339,6 +397,9 @@ describe("Navigator", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<Navigator />);
+
+    fireEvent.click(screen.getByText("Coordinate Translation"));
+    fireEvent.click(screen.getByText("Options"));
 
     const initialRightAscensionInput = screen.getByLabelText(
       "Right ascension (hours)",
@@ -774,6 +835,8 @@ describe("Navigator", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<Navigator />);
+
+    fireEvent.click(screen.getByText("Options"));
 
     expect(
       screen.getByRole("checkbox", {
@@ -1343,6 +1406,8 @@ describe("Navigator", () => {
     fireEvent.change(timezoneSelect, {
       target: { value: "America/New_York" },
     });
+
+    fireEvent.click(screen.getByText("Sidereal Time"));
 
     // Verify the timezone selector component exists and changed state was triggered
     expect(timezoneSelect).toBeInTheDocument();
