@@ -780,6 +780,9 @@ describe("Navigator", () => {
         name: "Observer Longitude Positive West",
       }),
     ).not.toBeChecked();
+    expect(
+      screen.getByText("Lon. E", { selector: "label" }),
+    ).toHaveAttribute("title", "Observer Longitude East");
 
     await waitFor(() => {
       expect(
@@ -826,6 +829,10 @@ describe("Navigator", () => {
     );
     await waitFor(() => {
       expect(screen.getByLabelText("Lon.")).toHaveValue(122.4194);
+      expect(screen.getByText("Lon. W", { selector: "label" })).toHaveAttribute(
+        "title",
+        "Observer Longitude West",
+      );
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
     });
     await waitFor(() => {

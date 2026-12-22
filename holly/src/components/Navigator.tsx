@@ -338,6 +338,7 @@ type ObserverLocationDisplayProps = {
   observerLongitude: string;
   onObserverLatitudeChange: (value: string) => void;
   onObserverLongitudeChange: (value: string) => void;
+  isLongitudeWest: boolean;
   decimalPlaces: number;
   isDMSFormat: boolean;
 };
@@ -356,6 +357,7 @@ function ObserverLocationDisplay({
   observerLongitude,
   onObserverLatitudeChange,
   onObserverLongitudeChange,
+  isLongitudeWest,
   decimalPlaces,
   isDMSFormat,
 }: ObserverLocationDisplayProps) {
@@ -495,13 +497,17 @@ function ObserverLocationDisplay({
               </tr>
               <tr>
                 <th scope="row">
-                  <label htmlFor="navigator-observer-longitude" title="Observer Longitude">
-                    Lon.
+                  <label
+                    htmlFor="navigator-observer-longitude"
+                    title={`Observer Longitude ${isLongitudeWest ? "West" : "East"}`}
+                  >
+                    Lon. {isLongitudeWest ? "W" : "E"}
                   </label>
                 </th>
                 <td>
                   <input
                     id="navigator-observer-longitude"
+                    aria-label="Lon."
                     className="navigator-location-input"
                     type="number"
                     min="-180"
@@ -2567,6 +2573,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           observerLongitude={observerLongitude}
           onObserverLatitudeChange={setObserverLatitude}
           onObserverLongitudeChange={setObserverLongitude}
+          isLongitudeWest={isLongitudeWest}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
         />
