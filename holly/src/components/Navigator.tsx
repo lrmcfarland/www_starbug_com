@@ -338,6 +338,7 @@ type ObserverLocationDisplayProps = {
   observerLongitude: string;
   onObserverLatitudeChange: (value: string) => void;
   onObserverLongitudeChange: (value: string) => void;
+  isLongitudeWest: boolean;
   decimalPlaces: number;
   isDMSFormat: boolean;
 };
@@ -356,6 +357,7 @@ function ObserverLocationDisplay({
   observerLongitude,
   onObserverLatitudeChange,
   onObserverLongitudeChange,
+  isLongitudeWest,
   decimalPlaces,
   isDMSFormat,
 }: ObserverLocationDisplayProps) {
@@ -495,13 +497,17 @@ function ObserverLocationDisplay({
               </tr>
               <tr>
                 <th scope="row">
-                  <label htmlFor="navigator-observer-longitude" title="Observer Longitude">
-                    Lon.
+                  <label
+                    htmlFor="navigator-observer-longitude"
+                    title={`Observer Longitude ${isLongitudeWest ? "West" : "East"}`}
+                  >
+                    Lon. {isLongitudeWest ? "W" : "E"}
                   </label>
                 </th>
                 <td>
                   <input
                     id="navigator-observer-longitude"
+                    aria-label="Lon."
                     className="navigator-location-input"
                     type="number"
                     min="-180"
@@ -529,6 +535,116 @@ function ObserverLocationDisplay({
               </tr>
             </tbody>
           </table>
+        </fieldset>
+      </div>
+    </>
+  );
+}
+
+type SunPositionDisplayProps = {
+  markedTime: string;
+  sunError: string | null;
+  sunRA: TimestampedMeasurement | null;
+  sunDec: TimestampedMeasurement | null;
+  sunAlt: TimestampedMeasurement | null;
+  sunAz: TimestampedMeasurement | null;
+  sunRange: TimestampedMeasurement | null;
+  decimalPlaces: number;
+  isDMSFormat: boolean;
+  isAzimuthSouth: boolean;
+};
+
+function SunPositionDisplay({
+  markedTime,
+  sunError,
+  sunRA,
+  sunDec,
+  sunAlt,
+  sunAz,
+  sunRange,
+  decimalPlaces,
+  isDMSFormat,
+  isAzimuthSouth,
+}: SunPositionDisplayProps) {
+
+  const markedTimestamp = new Date(markedTime).getTime();
+  return (
+    <>
+      <div className="navigator-sun-position-content">
+        <fieldset>
+          <legend>Sun</legend>
+          <table className="navigator-data-table">
+            <tbody>
+              <tr>
+                <th scope="row">Time</th>
+                <td>{markedTime}</td>
+              </tr>
+              <tr>
+                <th scope="row">Dec</th>
+                <td className="navigator-sun-dec-value">
+                  {sunDec?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunDec, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">R.A.</th>
+                <td className="navigator-sun-ra-value">
+                  {sunRA?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunRA, isDMSFormat, {
+                        hourFormat: true,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Alt.</th>
+                <td className="navigator-sun-alt-value">
+                  {sunAlt?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunAlt, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th
+                  title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
+                  scope="row"
+                >
+                  Az. {isAzimuthSouth ? "S" : "N"}
+                </th>
+                <td className="navigator-sun-az-value">
+                  {sunAz?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunAz, isDMSFormat, {
+                        hourFormat: false,
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Range</th>
+                <td className="navigator-sun-range-value">
+                  {sunRange?.timestamp === markedTimestamp
+                    ? formatDecimal(sunRange.value, sunRange.units, {
+                        decimalPlaces,
+                      })
+                    : "TBD"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {sunError && (
+            <p className="navigator-sun-position-error" role="status">
+              {sunError}
+            </p>
+          )}
         </fieldset>
       </div>
     </>
@@ -571,10 +687,11 @@ function SiderealTimeDisplay({
   return (
     <>
       <div className="navigator-sidereal-content">
-        <fieldset>
-          <legend>Sidereal Time</legend>
-          <table className="navigator-data-table">
-            <tbody>
+        <details>
+          <summary>Sidereal Time</summary>
+          <fieldset aria-label="Sidereal Time">
+            <table className="navigator-data-table">
+              <tbody>
               <tr>
                 <th scope="row">Time</th>
                 <td>{markedTime}</td>
@@ -716,9 +833,10 @@ function SiderealTimeDisplay({
                     : "TBD"}
                 </td>
               </tr>
-            </tbody>
-          </table>
-        </fieldset>
+              </tbody>
+            </table>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -935,8 +1053,9 @@ function EcEqHzTranslationDisplay({
   return (
     <>
       <div className="navigator-translation-display">
-        <fieldset>
-          <legend>Coordinate Translation</legend>
+        <details>
+          <summary>Coordinate Translation</summary>
+          <fieldset aria-label="Coordinate Translation">
           <div className="navigator-translation-content">
             <fieldset>
               <legend>Ecliptic coordinates</legend>
@@ -1031,10 +1150,12 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        aria-label="To equatorial"
+                        title="To equatorial"
                         onClick={() =>
                           onConvertEclipticToEquatorial(
                             eclipticLatitudeInput,
@@ -1042,7 +1163,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To equatorial
+                        <span aria-hidden="true">⬇</span>
                       </button>
                     </td>
                   </tr>
@@ -1054,10 +1175,11 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To ecliptic"
                         onClick={() =>
                           onConvertEquatorialToEcliptic(
                             rightAscensionInput,
@@ -1065,12 +1187,9 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To ecliptic
+                        <span aria-hidden="true">⬆</span>
                       </button>
                     </td>
-                  </tr>
-                  <tr>
-                    <th scope="row"></th>
                     <td colSpan={2} scope="row">
                       <CascadeSelect
                         value={selectedStar}
@@ -1086,38 +1205,6 @@ function EcEqHzTranslationDisplay({
                         placeholder="Star"
                         className="navigator-cascade-select navigator-star-select"
                       />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th title="Right ascension" scope="row">
-                      R.A.
-                    </th>
-                    <td>
-                      <input
-                        className="navigator-location-input"
-                        aria-label="Right ascension (hours)"
-                        type="number"
-                        min="0"
-                        max="24"
-                        step="any"
-                        value={rightAscensionInput}
-                        onChange={(event) => {
-                          setSelectedStar(null);
-                          setRightAscensionInput(event.currentTarget.value);
-                        }}
-                      />
-                    </td>
-                    <td className="navigator-right-ascension-value">
-                      {displayedRightAscension
-                        ? formatSiderealMeasurement(
-                            displayedRightAscension,
-                            isDMSFormat,
-                            {
-                              hourFormat: true,
-                              decimalPlaces,
-                            },
-                          )
-                        : "TBD"}
                     </td>
                   </tr>
                   <tr>
@@ -1153,10 +1240,43 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row"></th>
+                    <th title="Right ascension" scope="row">
+                      R.A.
+                    </th>
+                    <td>
+                      <input
+                        className="navigator-location-input"
+                        aria-label="Right ascension (hours)"
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="any"
+                        value={rightAscensionInput}
+                        onChange={(event) => {
+                          setSelectedStar(null);
+                          setRightAscensionInput(event.currentTarget.value);
+                        }}
+                      />
+                    </td>
+                    <td className="navigator-right-ascension-value">
+                      {displayedRightAscension
+                        ? formatSiderealMeasurement(
+                            displayedRightAscension,
+                            isDMSFormat,
+                            {
+                              hourFormat: true,
+                              decimalPlaces,
+                            },
+                          )
+                        : "TBD"}
+                    </td>
+                  </tr>
+                  <tr>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To horizontal"
                         onClick={() =>
                           onConvertEquatorialToHorizontal(
                             rightAscensionInput,
@@ -1164,7 +1284,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To horizontal
+                        <span aria-hidden="true">⬇</span>
                       </button>
                     </td>
                   </tr>
@@ -1176,10 +1296,11 @@ function EcEqHzTranslationDisplay({
               <table className="navigator-translation-table">
                 <tbody>
                   <tr>
-                    <th scope="row"></th>
                     <td>
                       <button
                         type="button"
+                        className="navigator-arrow-button"
+                        title="To equatorial"
                         onClick={() =>
                           onConvertHorizontalToEquatorial(
                             altitudeInput,
@@ -1187,7 +1308,7 @@ function EcEqHzTranslationDisplay({
                           )
                         }
                       >
-                        To equatorial
+                        <span aria-hidden="true">⬆</span>
                       </button>
                     </td>
                   </tr>
@@ -1225,7 +1346,7 @@ function EcEqHzTranslationDisplay({
                       title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
                       scope="row"
                     >
-                      Az. {isAzimuthSouth ? "South" : "North"}
+                      Az. {isAzimuthSouth ? "S" : "N"}
                     </th>
                     <td>
                       <input
@@ -1255,7 +1376,7 @@ function EcEqHzTranslationDisplay({
                     </td>
                   </tr>
                   <tr>
-                    <th title="Observer">Observer</th>
+                    <th title="Observer" colSpan={2}>Observer</th>
                   </tr>
                   <tr>
                     <td>Lat.</td>
@@ -1297,7 +1418,8 @@ function EcEqHzTranslationDisplay({
               </table>
             </fieldset>
           </div>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -1327,8 +1449,9 @@ function OptionsDisplay({
   return (
     <>
       <div className="navigator-options-content">
-        <fieldset>
-          <legend>Options</legend>
+        <details>
+          <summary>Options</summary>
+          <fieldset aria-label="Options">
           <table className="navigator-options-table">
             <tbody>
               <tr>
@@ -1400,7 +1523,8 @@ function OptionsDisplay({
               </tr>
             </tbody>
           </table>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );
@@ -1431,16 +1555,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     longitude: observerLongitude,
   });
 
+  const [sunRA, setSunRA] = useState<TimestampedMeasurement | null>(null);
+  const [sunDec, setSunDec] = useState<TimestampedMeasurement | null>(null);
+  const [sunAlt, setSunAlt] = useState<TimestampedMeasurement | null>(null);
+  const [sunAz, setSunAz] = useState<TimestampedMeasurement | null>(null);
+  const [sunRange, setSunRange] = useState<TimestampedMeasurement | null>(null);
+  const [sunError, setSunError] = useState<string | null>(null);
+
   const [julianDay, setJulianDay] = useState<TimestampedMeasurement | null>(
     null,
   );
   const [julianDayError, setJulianDayError] = useState<string | null>(null);
 
-  const [obliquityMean, setObliquityMean] =
-    useState<TimestampedMeasurement | null>(null);
   const [nutationLongitude, setNutationLongitude] =
     useState<TimestampedMeasurement | null>(null);
   const [nutationObliquity, setNutationObliquity] =
+    useState<TimestampedMeasurement | null>(null);
+  const [obliquityMean, setObliquityMean] =
     useState<TimestampedMeasurement | null>(null);
   const [obliquityTrue, setObliquityTrue] =
     useState<TimestampedMeasurement | null>(null);
@@ -1545,6 +1676,49 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   }, [markedTime]);
 
   useEffect(() => {
+    let isCurrentRequest = true;
+    setSunRA(null);
+    setSunDec(null);
+    setSunAlt(null);
+    setSunAz(null);
+    setSunRange(null);
+    setSunError(null);
+
+    const latitude = Number(observerLatitude);
+    const longitude = Number(observerLongitude);
+    if (
+      observerLatitude.trim() === "" ||
+      observerLongitude.trim() === "" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      if (observerLatitude.trim() !== "" || observerLongitude.trim() !== "") {
+        setSunError(
+          "Enter valid observer latitude and longitude to calculate the Sun position.",
+        );
+      }
+      return () => {
+        isCurrentRequest = false;
+      };
+    }
+
+    const backendLongitude = convertLongitudeToBackendWest(
+      longitude,
+      isLongitudeWest,
+    );
+    void fetchSunPosition(markedTime, latitude, backendLongitude, () =>
+      isCurrentRequest,
+    );
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [markedTime, observerLatitude, observerLongitude, isLongitudeWest]);
+
+  useEffect(() => {
     if (previousIsLongitudeWest.current !== isLongitudeWest) {
       previousIsLongitudeWest.current = isLongitudeWest;
       setObserverLongitude((currentLongitude) => {
@@ -1585,6 +1759,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   }
 
   function handleMarkCurrentLocation() {
+    setIsLongitudeWest(false);
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((position) => {
         const { latitude, longitude } = position.coords;
@@ -1676,6 +1851,73 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     } catch (requestError) {
       if (isCurrentRequest()) {
         setJulianDayError(getRequestErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function fetchSunPosition(
+    datetime: string,
+    latitude: number,
+    longitude: number,
+    isCurrentRequest: () => boolean = () => true,
+  ) {
+    try {
+      const response = await fetch("/api/sun_position", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          datetime,
+          "observer latitude": { value: latitude, units: "degrees" },
+          "observer longitude": { value: longitude, units: "degrees" },
+        }),
+      });
+      const data: {
+        right_ascension?: Measurement;
+        declination?: Measurement;
+        altitude?: Measurement;
+        azimuth?: Measurement;
+        distance?: Measurement;
+        error?: string;
+      } = await response.json();
+
+      if (
+        !response.ok ||
+        data.right_ascension === undefined ||
+        data.declination === undefined ||
+        data.altitude === undefined ||
+        data.azimuth === undefined ||
+        data.distance === undefined ||
+        !Number.isFinite(data.right_ascension.value) ||
+        !Number.isFinite(data.declination.value) ||
+        !Number.isFinite(data.altitude.value) ||
+        !Number.isFinite(data.azimuth.value) ||
+        !Number.isFinite(data.distance.value) ||
+        typeof data.right_ascension.units !== "string" ||
+        typeof data.declination.units !== "string" ||
+        typeof data.altitude.units !== "string" ||
+        typeof data.azimuth.units !== "string" ||
+        typeof data.distance.units !== "string"
+      ) {
+        throw new Error(data.error ?? "Unable to retrieve Sun position");
+      }
+
+      if (isCurrentRequest()) {
+        const timestamp = new Date(datetime).getTime();
+        setSunRA({ timestamp, ...data.right_ascension });
+        setSunDec({ timestamp, ...data.declination });
+        setSunAlt({ timestamp, ...data.altitude });
+        setSunAz({
+          timestamp,
+          ...data.azimuth,
+          value: convertSouthAzimuthToNorth(data.azimuth.value),
+        });
+        setSunRange({ timestamp, ...data.distance });
+        setSunError(null);
+      }
+    } catch (requestError) {
+      if (isCurrentRequest()) {
+        console.error("Error fetching Sun position:", requestError);
+        setSunError(getRequestErrorMessage(requestError));
       }
     }
   }
@@ -2338,8 +2580,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           observerLongitude={observerLongitude}
           onObserverLatitudeChange={setObserverLatitude}
           onObserverLongitudeChange={setObserverLongitude}
+          isLongitudeWest={isLongitudeWest}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
+        />
+      </div>
+      <div className="starbug-card">
+        <SunPositionDisplay
+          markedTime={markedTime}
+          sunError={sunError}
+          sunRA={sunRA}
+          sunDec={sunDec}
+          sunAlt={sunAlt}
+          sunAz={sunAz}
+          sunRange={sunRange}
+          decimalPlaces={decimalPlaces}
+          isDMSFormat={isDMSFormat}
+          isAzimuthSouth={false}
         />
       </div>
       <div className="starbug-card">
@@ -2428,8 +2685,9 @@ function ReferencesDisplay() {
   return (
     <>
       <div className="navigator-references-content">
-        <fieldset>
-          <legend>References</legend>
+        <details>
+          <summary>References</summary>
+          <fieldset aria-label="References">
           <ul>
             {references.map((ref) => (
               <li key={ref.url}>
@@ -2439,7 +2697,8 @@ function ReferencesDisplay() {
               </li>
             ))}
           </ul>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
     </>
   );

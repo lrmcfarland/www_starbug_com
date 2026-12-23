@@ -204,6 +204,12 @@ class Transforms:
         logging.debug(f"Julian Day {julian_day}")
         return ValueWithUnits(value=julian_day, units="days")
 
+    @classmethod
+    def Julian_centuries(cls, a_datetime: datetime) -> float:
+        """Julian centuries."""
+        jd = find_days(cls.Julian_day(a_datetime), "Julian centuries")
+        return (jd - cls.JD2k) / 36525.0
+
 
 class IAU(Transforms):
     """IAU implementations."""
@@ -220,8 +226,7 @@ class IAU(Transforms):
         Returns:
             obliquity mean (ValueWithUnits): obliquity in degrees
         """
-        jd = find_days(cls.Julian_day(a_datetime), "IAU obliquity mean")
-        t = (jd - cls.JD2k) / 36525.0
+        t = cls.Julian_centuries(a_datetime=a_datetime)
         ε = (
             84381.406
             - 46.836769 * t
@@ -240,8 +245,7 @@ class IAU(Transforms):
 
         From google search.
         """
-        jd = find_days(cls.Julian_day(a_datetime), "IAU obliquity nutation")
-        t = (jd - cls.JD2k) / 36525.0
+        t = cls.Julian_centuries(a_datetime=a_datetime)
         Ω = 125.04452 - 1934.136261 * t  # longitude of moon's ascending node
         L = 280.4665 + 36000.7698 * t  # mean longitude of sun
 
@@ -299,7 +303,7 @@ class Meeus(Transforms):
             ValueWithUnits: A dictionary containing the GMST value in hours.
         """
         jd = find_days(cls.Julian_day(a_datetime), "Meeus GMST")
-        t = (jd - cls.JD2k) / 36525.0  # eq. 12.1
+        t = (jd - cls.JD2k) / 36525.0
         gmst = (
             280.46061837
             + 360.98564736629 * (jd - cls.JD2k)
@@ -366,8 +370,7 @@ class Meeus(Transforms):
             ValueWithUnits: A dictionary containing the nutations
             of longitude and obliquity.
         """
-        JDE = find_days(cls.Julian_day(a_datetime), "Meeus nutations simple")
-        T = (JDE - cls.JD2k) / 36525
+        T = cls.Julian_centuries(a_datetime=a_datetime)
         Ω = 125.04452 - 1934.136261 * T + 0.0020708 * T**2 + T**3 / 450000
         Ωrad = np.radians(Ω)
 
@@ -413,9 +416,7 @@ class Meeus(Transforms):
             dms_to_degrees(0, 0, -0.00059),
             dms_to_degrees(0, 0, 0.001813),
         ]
-
-        JDE = find_days(cls.Julian_day(a_datetime), "Meeus obliquity mean")
-        T = (JDE - cls.JD2k) / 36525.0
+        T = cls.Julian_centuries(a_datetime=a_datetime)
         ε = 0
         for i in range(len(obe)):
             ε += obe[i] * T**i
@@ -665,9 +666,7 @@ class Wikipedia(Transforms):
             dms_to_degrees(0, 0, -0.00059),
             dms_to_degrees(0, 0, 0.001813),
         ]
-
-        JDE = find_days(cls.Julian_day(a_datetime), "Wiki obliquity mean")
-        T = (JDE - cls.JD2k) / 36525.0
+        T = cls.Julian_centuries(a_datetime=a_datetime)
         ε = 0
         for i in range(len(obe)):
             ε += obe[i] * T**i

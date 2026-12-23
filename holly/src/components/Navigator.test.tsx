@@ -65,7 +65,14 @@ vi.mock("primereact/cascadeselect", () => ({
   },
 }));
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import Navigator from "./Navigator";
 
@@ -73,6 +80,149 @@ describe("Navigator", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("allows the Sidereal Time section to collapse and expand", () => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => (url === "/api/timezones" ? [] : {}),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    const summary = screen.getByText("Sidereal Time");
+    const section = summary.closest("details");
+    expect(section).not.toHaveAttribute("open");
+
+    fireEvent.click(summary);
+
+    expect(section).toHaveAttribute("open");
+    expect(
+      within(screen.getByRole("group", { name: "Sidereal Time" })).getByRole(
+        "row",
+        { name: /^Time\b/ },
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(summary);
+
+    expect(section).not.toHaveAttribute("open");
+
+    fireEvent.click(summary);
+
+    expect(section).toHaveAttribute("open");
+    expect(
+      screen.getByRole("group", { name: "Sidereal Time" }),
+    ).toBeInTheDocument();
+  });
+
+  it("allows Coordinate Translation, Options, and References to expand", () => {
+    render(<Navigator />);
+
+    for (const name of ["Coordinate Translation", "Options", "References"]) {
+      const summary = screen.getByText(name);
+      const section = summary.closest("details");
+
+      expect(section).not.toHaveAttribute("open");
+
+      fireEvent.click(summary);
+
+      expect(section).toHaveAttribute("open");
+    }
+
+    expect(screen.getByRole("link", { name: "Sidereal time" })).toBeVisible();
+  });
+
+  it("refreshes the Sun position when observer coordinates and marked time change", async () => {
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () =>
+          url === "/api/timezones"
+            ? []
+            : url === "/api/sun_position"
+              ? {
+                  right_ascension: { value: 1.25, units: "hours" },
+                  declination: { value: -2.5, units: "degrees" },
+                  altitude: { value: 30, units: "degrees" },
+                  azimuth: { value: 90, units: "degrees" },
+                  distance: { value: 8.3, units: "light minutes" },
+                }
+              : {},
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    const sunRightAscension = document.querySelector(
+      ".navigator-sun-ra-value",
+    )!;
+    await waitFor(() =>
+      expect(sunRightAscension).toHaveTextContent("01:15:00.00 h:m:s"),
+    );
+    expect(
+      document.querySelector(".navigator-sun-dec-value"),
+    ).toHaveTextContent(`-02°30'00.00"`);
+    expect(
+      document.querySelector(".navigator-sun-alt-value"),
+    ).toHaveTextContent(`30°00'00.00"`);
+    expect(
+      document.querySelector(".navigator-sun-az-value"),
+    ).toHaveTextContent(`270°00'00.00"`);
+
+    fireEvent.click(screen.getByText("Options"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
+    expect(sunRightAscension).toHaveTextContent("1.25 hours");
+    expect(document.querySelector(".navigator-sun-dec-value")).toHaveTextContent(
+      "-2.50 degrees",
+    );
+    expect(document.querySelector(".navigator-sun-alt-value")).toHaveTextContent(
+      "30.00 degrees",
+    );
+    expect(document.querySelector(".navigator-sun-az-value")).toHaveTextContent(
+      "270.00 degrees",
+    );
+
+    const sunPositionCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => url === "/api/sun_position");
+    const initialSunPositionCalls = sunPositionCalls().length;
+
+    fireEvent.change(screen.getByLabelText("Lat."), {
+      target: { value: "40" },
+    });
+    fireEvent.change(screen.getByLabelText("Lon."), {
+      target: { value: "-74" },
+    });
+
+    await waitFor(() => {
+      const calls = sunPositionCalls();
+      const call = calls[calls.length - 1];
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        "observer latitude": { value: 40, units: "degrees" },
+        "observer longitude": { value: 74, units: "degrees" },
+      });
+    });
+
+    const markedTimeInput = document.querySelector<HTMLInputElement>(
+      ".date-time-picker",
+    )!;
+    const markedTimeBeforeChange = markedTimeInput.value;
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    fireEvent.click(screen.getByRole("button", { name: "Mark" }));
+    await waitFor(() => {
+      expect(markedTimeInput.value).not.toBe(markedTimeBeforeChange);
+      expect(sunPositionCalls().length).toBeGreaterThan(
+        initialSunPositionCalls + 2,
+      );
+    });
+    const calls = sunPositionCalls();
+    const lastCall = calls[calls.length - 1];
+    expect(JSON.parse(String(lastCall?.[1]?.body)).datetime).toBeTruthy();
   });
 
   it("posts the marked time and displays the returned Julian day", async () => {
@@ -135,10 +285,17 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    fireEvent.click(screen.getByText("Sidereal Time"));
+
     const julianDayElement = await screen.findByText(/2461311.5/);
     expect(julianDayElement).toBeInTheDocument();
     expect(document.querySelector(".navigator-data-table")).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /^Time\b/ })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Sidereal Time" })).getByRole(
+        "row",
+        { name: /^Time\b/ },
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Julian Day/ })).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /LMST/ })).toHaveTextContent(
       "01:30:00.00",
@@ -168,6 +325,7 @@ describe("Navigator", () => {
       screen.getByRole("row", { name: /^True\b/ }),
     ).toHaveTextContent("23°26'36.96\"");
 
+    fireEvent.click(screen.getByText("Options"));
     fireEvent.click(screen.getByRole("checkbox", { name: "DMS Format" }));
     expect(screen.getByRole("row", { name: /GMST/ })).toHaveTextContent(
       "1.50 hours",
@@ -240,6 +398,9 @@ describe("Navigator", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<Navigator />);
+
+    fireEvent.click(screen.getByText("Coordinate Translation"));
+    fireEvent.click(screen.getByText("Options"));
 
     const initialRightAscensionInput = screen.getByLabelText(
       "Right ascension (hours)",
@@ -476,16 +637,17 @@ describe("Navigator", () => {
       ).toHaveTextContent("35°00'00.00");
       expect(screen.getByLabelText("Altitude (degrees)")).toHaveValue(35);
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(300);
-      expect(screen.getByText("Az. North", { selector: "th" })).toHaveAttribute(
-        "title",
-        "Azimuth from North",
-      );
+      expect(
+        within(
+          screen.getByRole("group", { name: "Horizontal coordinates" }),
+        ).getByText("Az. N", { selector: "th" }),
+      ).toHaveAttribute("title", "Azimuth from North");
     });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
-      expect(screen.getByText("Az. South", { selector: "th" })).toHaveAttribute(
+      expect(screen.getByText("Az. S", { selector: "th" })).toHaveAttribute(
         "title",
         "Azimuth from South",
       );
@@ -675,11 +837,16 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    fireEvent.click(screen.getByText("Options"));
+
     expect(
       screen.getByRole("checkbox", {
         name: "Observer Longitude Positive West",
       }),
     ).not.toBeChecked();
+    expect(
+      screen.getByText("Lon. E", { selector: "label" }),
+    ).toHaveAttribute("title", "Observer Longitude East");
 
     await waitFor(() => {
       expect(
@@ -726,6 +893,10 @@ describe("Navigator", () => {
     );
     await waitFor(() => {
       expect(screen.getByLabelText("Lon.")).toHaveValue(122.4194);
+      expect(screen.getByText("Lon. W", { selector: "label" })).toHaveAttribute(
+        "title",
+        "Observer Longitude West",
+      );
       expect(lmstCalls().length).toBeGreaterThanOrEqual(3);
     });
     await waitFor(() => {
@@ -751,14 +922,12 @@ describe("Navigator", () => {
   });
 
   it("marks the current geolocation as the observer location", async () => {
+    let reportPosition:
+      | ((position: GeolocationPosition) => void)
+      | undefined;
     const getCurrentPosition = vi.fn(
       (success: (position: GeolocationPosition) => void) => {
-        success({
-          coords: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          } as GeolocationCoordinates,
-        } as GeolocationPosition);
+        reportPosition = success;
       },
     );
     vi.stubGlobal("navigator", {
@@ -811,9 +980,28 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    const longitudeWestToggle = screen.getByRole("checkbox", {
+      name: "Observer Longitude Positive West",
+    });
+    fireEvent.click(longitudeWestToggle);
+    expect(longitudeWestToggle).toBeChecked();
+
     fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
 
     expect(getCurrentPosition).toHaveBeenCalledOnce();
+    expect(longitudeWestToggle).not.toBeChecked();
+    const onPosition = reportPosition;
+    if (!onPosition) {
+      throw new Error("Geolocation success callback was not registered");
+    }
+    act(() => {
+      onPosition({
+        coords: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        } as GeolocationCoordinates,
+      } as GeolocationPosition);
+    });
     expect(screen.getByLabelText("Lat.")).toHaveValue(37.7749);
     expect(screen.getByLabelText("Lon.")).toHaveValue(-122.4194);
 
@@ -937,6 +1125,18 @@ describe("Navigator", () => {
       if (url === "/api/timezones") {
         return Promise.resolve({ ok: true, json: async () => [] });
       }
+      if (url === "/api/sun_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            right_ascension: { value: 1, units: "hours" },
+            declination: { value: 1, units: "degrees" },
+            altitude: { value: 1, units: "degrees" },
+            azimuth: { value: 1, units: "degrees" },
+            distance: { value: 1, units: "light minutes" },
+          }),
+        });
+      }
       if (url === "/api/lmst") {
         return Promise.resolve({
           ok: true,
@@ -1015,6 +1215,18 @@ describe("Navigator", () => {
     const fetchMock = vi.fn((url: string) => {
       if (url === "/api/timezones") {
         return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url === "/api/sun_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            right_ascension: { value: 1, units: "hours" },
+            declination: { value: 1, units: "degrees" },
+            altitude: { value: 1, units: "degrees" },
+            azimuth: { value: 1, units: "degrees" },
+            distance: { value: 1, units: "light minutes" },
+          }),
+        });
       }
       if (url === "/api/lmst") {
         return Promise.resolve({ ok: true, json: async () => ({ lmst: 1.5 }) });
@@ -1213,9 +1425,16 @@ describe("Navigator", () => {
       target: { value: "America/New_York" },
     });
 
+    fireEvent.click(screen.getByText("Sidereal Time"));
+
     // Verify the timezone selector component exists and changed state was triggered
     expect(timezoneSelect).toBeInTheDocument();
     // The marked time should still be displayed (we can't easily test exact offset with fake timers and UTC base time)
-    expect(screen.getByRole("row", { name: /^Time\b/ })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Sidereal Time" })).getByRole(
+        "row",
+        { name: /^Time\b/ },
+      ),
+    ).toBeInTheDocument();
   });
 });
