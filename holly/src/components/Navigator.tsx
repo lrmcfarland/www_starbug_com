@@ -1759,6 +1759,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   }
 
   function handleMarkCurrentLocation() {
+    setIsLongitudeWest(false);
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((position) => {
         const { latitude, longitude } = position.coords;

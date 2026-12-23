@@ -66,6 +66,7 @@ vi.mock("primereact/cascadeselect", () => ({
 }));
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -921,14 +922,12 @@ describe("Navigator", () => {
   });
 
   it("marks the current geolocation as the observer location", async () => {
+    let reportPosition:
+      | ((position: GeolocationPosition) => void)
+      | undefined;
     const getCurrentPosition = vi.fn(
       (success: (position: GeolocationPosition) => void) => {
-        success({
-          coords: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          } as GeolocationCoordinates,
-        } as GeolocationPosition);
+        reportPosition = success;
       },
     );
     vi.stubGlobal("navigator", {
@@ -981,9 +980,28 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    const longitudeWestToggle = screen.getByRole("checkbox", {
+      name: "Observer Longitude Positive West",
+    });
+    fireEvent.click(longitudeWestToggle);
+    expect(longitudeWestToggle).toBeChecked();
+
     fireEvent.click(screen.getByRole("button", { name: "Current Location" }));
 
     expect(getCurrentPosition).toHaveBeenCalledOnce();
+    expect(longitudeWestToggle).not.toBeChecked();
+    const onPosition = reportPosition;
+    if (!onPosition) {
+      throw new Error("Geolocation success callback was not registered");
+    }
+    act(() => {
+      onPosition({
+        coords: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        } as GeolocationCoordinates,
+      } as GeolocationPosition);
+    });
     expect(screen.getByLabelText("Lat.")).toHaveValue(37.7749);
     expect(screen.getByLabelText("Lon.")).toHaveValue(-122.4194);
 
