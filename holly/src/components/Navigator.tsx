@@ -580,22 +580,22 @@ function SunPositionDisplay({
                 <td>{markedTime}</td>
               </tr>
               <tr>
-                <th scope="row">R.A.</th>
-                <td className="navigator-sun-ra-value">
-                  {sunRA?.timestamp === markedTimestamp
-                    ? formatSiderealMeasurement(sunRA, isDMSFormat, {
-                        hourFormat: true,
+                <th scope="row">Dec</th>
+                <td className="navigator-sun-dec-value">
+                  {sunDec?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunDec, isDMSFormat, {
+                        hourFormat: false,
                         decimalPlaces,
                       })
                     : "TBD"}
                 </td>
               </tr>
               <tr>
-                <th scope="row">Dec</th>
-                <td className="navigator-sun-dec-value">
-                  {sunDec?.timestamp === markedTimestamp
-                    ? formatSiderealMeasurement(sunDec, isDMSFormat, {
-                        hourFormat: false,
+                <th scope="row">R.A.</th>
+                <td className="navigator-sun-ra-value">
+                  {sunRA?.timestamp === markedTimestamp
+                    ? formatSiderealMeasurement(sunRA, isDMSFormat, {
+                        hourFormat: true,
                         decimalPlaces,
                       })
                     : "TBD"}
