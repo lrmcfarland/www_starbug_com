@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from navicomp import ValueWithUnits
-import navicomp.bodies.sun
+from navicomp.bodies import moon, sun
+from navicomp.transforms.units import dms_to_degrees, hms_to_hours
 
 
 class TestSunPosition:
@@ -34,9 +35,58 @@ class TestSunPosition:
         absolute_tolerance: float,
     ):
         """Test sun position low accuracy."""
+        result = sun.Meeus.sun_position_la(a_datetime=a_datetime)
+        for name, expected_value in expected.items():
+            assert result[name]["value"] == pytest.approx(
+                expected_value["value"], abs=absolute_tolerance
+            )
+            assert result[name]["units"] == expected_value["units"]
 
-        result = navicomp.bodies.sun.Meeus.sun_position_la(a_datetime=a_datetime)
 
+class TestMoonPosition:
+
+    @pytest.mark.parametrize(
+        ("a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                datetime(1992, 4, 12, 0, 0, tzinfo=ZoneInfo("UTC")),
+                {
+                    "right_ascension": ValueWithUnits(
+                        value=hms_to_hours(8, 58, 45.2),
+                        units="hours",
+                    ),
+                    "declination": ValueWithUnits(
+                        value=dms_to_degrees(13, 46, 6),
+                        units="degrees",
+                    ),
+                    "ecliptic_longitude": ValueWithUnits(
+                        value=133.162655, units="degrees"
+                    ),
+                    "ecliptic_latitude": ValueWithUnits(
+                        value=dms_to_degrees(-3, 13, 45), units="degrees"
+                    ),
+                    "distance": ValueWithUnits(value=1.228882, units="light seconds"),
+                },
+                1e-4,
+            )  # Meeus ex. 47.a
+        ],
+    )
+    def test_moon_position(
+        self,
+        a_datetime: datetime,
+        expected: dict[str, ValueWithUnits],
+        absolute_tolerance: float,
+    ):
+        """Test moon position.
+
+        Meeus nutation longitude (0, 0, np.float64(16.4828982705961)) is off
+        expect 16.595 < TODO check algorithm
+
+        Meeus nutation obliquity (0, 0, np.float64(1.2232391950182147)) dms
+        Meeus true obliquity (23, 26, np.float64(26.286339770082012)) dms
+        expect 23, 26, 26.29
+        """
+        result = moon.Meeus.moon_position(a_datetime=a_datetime)
         for name, expected_value in expected.items():
             assert result[name]["value"] == pytest.approx(
                 expected_value["value"], abs=absolute_tolerance

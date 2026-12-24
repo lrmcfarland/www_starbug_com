@@ -133,7 +133,7 @@ class Meeus:
     ) -> dict[str, ValueWithUnits]:
         """Convert horizontal to equatorial coordinates.
 
-        Meeus, 2009, 13.6 and 13.6
+        Meeus, 2009, 13.5 and 13.6
 
         Args:
             α (ValueWithUnits): Right ascension.
@@ -143,8 +143,6 @@ class Meeus:
             L (ValueWithUnits): Observer's longitude positive west,
                 negative east of Greenwich.
             a_datetime (datetime): datetime of observation.
-
-        TODO: azimuth north and IAU longitude positive east options
 
         Returns a dictionary of:
             azimuth (ValueWithUnits): Azimuth measured westward from south.
