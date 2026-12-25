@@ -3,7 +3,7 @@ import datetime
 from flask import Flask, jsonify, request
 
 from navicomp import ValueWithUnits, time
-from navicomp.bodies.sun import Meeus as Sun
+from navicomp.bodies import moon, sun
 from navicomp.transforms.ec_eq_hz import Meeus
 
 
@@ -153,7 +153,7 @@ def create_app(config_class=None):
 
         try:
             api_datetime = datetime.datetime.fromisoformat(data["datetime"])
-            sun_position = Sun.sun_position_la(api_datetime)
+            sun_position = sun.Meeus.sun_position_la(api_datetime)
             horizontal_position = Meeus.Eq2Hz(
                 sun_position["right_ascension"],
                 sun_position["declination"],
@@ -162,6 +162,31 @@ def create_app(config_class=None):
                 api_datetime,
             )
             return jsonify({**sun_position, **horizontal_position})
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/moon_position", methods=["POST"])
+    def api_moon_position():
+        """Calculate the Moon's equatorial and horizontal position."""
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "observer latitude", "observer longitude")
+        )
+        if error_response is not None:
+            return error_response
+
+        try:
+            api_datetime = datetime.datetime.fromisoformat(data["datetime"])
+            moon_position = moon.Meeus.moon_position(api_datetime)
+            horizontal_position = Meeus.Eq2Hz(
+                moon_position["right_ascension"],
+                moon_position["declination"],
+                data["observer latitude"],
+                data["observer longitude"],
+                api_datetime,
+            )
+            return jsonify({**moon_position, **horizontal_position})
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 

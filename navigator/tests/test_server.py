@@ -595,6 +595,67 @@ class TestSunPositionAPI:
         assert "error" in response.get_json()
 
 
+class TestMoonPositionAPI:
+
+    def test_valid_moon_position(self, app):
+        response = app.test_client().post(
+            "/api/moon_position",
+            json={
+                "datetime": "1992-04-12T00:00:00+00:00",
+                "observer latitude": {"value": 38.9214, "units": "degrees"},
+                "observer longitude": {"value": 77.0656, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["right_ascension"]["units"] == "hours"
+        assert data["right_ascension"]["value"] == pytest.approx(
+            8 + 58 / 60 + 45.2 / 3600, abs=1e-4
+        )
+        assert data["declination"]["units"] == "degrees"
+        assert data["declination"]["value"] == pytest.approx(
+            13 + 46 / 60 + 6 / 3600, abs=1e-4
+        )
+        assert data["distance"]["units"] == "light seconds"
+        assert data["distance"]["value"] == pytest.approx(1.228882, abs=1e-4)
+        assert data["altitude"]["units"] == "degrees"
+        assert data["azimuth"]["units"] == "degrees"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"observer latitude": {"value": 0, "units": "degrees"}},
+            {
+                "datetime": "1992-04-12T00:00:00+00:00",
+                "observer longitude": {"value": 0, "units": "degrees"},
+            },
+            {
+                "datetime": "1992-04-12T00:00:00+00:00",
+                "observer latitude": {"value": 0, "units": "degrees"},
+            },
+        ],
+    )
+    def test_missing_required_fields(self, app, payload):
+        response = app.test_client().post("/api/moon_position", json=payload)
+
+        assert response.status_code == 400
+        assert "error" in response.get_json()
+
+    def test_invalid_datetime(self, app):
+        response = app.test_client().post(
+            "/api/moon_position",
+            json={
+                "datetime": "invalid",
+                "observer latitude": {"value": 38.9214, "units": "degrees"},
+                "observer longitude": {"value": 77.0656, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 500
+        assert "error" in response.get_json()
+
+
 class TestHz2EqAPI:
 
     def test_valid_hz2eq(self, app):
