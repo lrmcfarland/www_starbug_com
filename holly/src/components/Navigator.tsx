@@ -651,6 +651,113 @@ function SunPositionDisplay({
   );
 }
 
+type MoonPositionDisplayProps = {
+  markedTime: string;
+  moonError: string | null;
+  moonRA: TimestampedMeasurement | null;
+  moonDec: TimestampedMeasurement | null;
+  moonAlt: TimestampedMeasurement | null;
+  moonAz: TimestampedMeasurement | null;
+  moonRange: TimestampedMeasurement | null;
+  decimalPlaces: number;
+  isDMSFormat: boolean;
+  isAzimuthSouth: boolean;
+};
+
+function MoonPositionDisplay({
+  markedTime,
+  moonError,
+  moonRA,
+  moonDec,
+  moonAlt,
+  moonAz,
+  moonRange,
+  decimalPlaces,
+  isDMSFormat,
+  isAzimuthSouth,
+}: MoonPositionDisplayProps) {
+  const markedTimestamp = new Date(markedTime).getTime();
+  return (
+    <div className="navigator-moon-position-content">
+      <fieldset>
+        <legend>Moon</legend>
+        <table className="navigator-data-table">
+          <tbody>
+            <tr>
+              <th scope="row">Time</th>
+              <td>{markedTime}</td>
+            </tr>
+            <tr>
+              <th scope="row">Dec</th>
+              <td className="navigator-moon-dec-value">
+                {moonDec?.timestamp === markedTimestamp
+                  ? formatSiderealMeasurement(moonDec, isDMSFormat, {
+                      hourFormat: false,
+                      decimalPlaces,
+                    })
+                  : "TBD"}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">R.A.</th>
+              <td className="navigator-moon-ra-value">
+                {moonRA?.timestamp === markedTimestamp
+                  ? formatSiderealMeasurement(moonRA, isDMSFormat, {
+                      hourFormat: true,
+                      decimalPlaces,
+                    })
+                  : "TBD"}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Alt.</th>
+              <td className="navigator-moon-alt-value">
+                {moonAlt?.timestamp === markedTimestamp
+                  ? formatSiderealMeasurement(moonAlt, isDMSFormat, {
+                      hourFormat: false,
+                      decimalPlaces,
+                    })
+                  : "TBD"}
+              </td>
+            </tr>
+            <tr>
+              <th
+                title={`Azimuth from ${isAzimuthSouth ? "South" : "North"}`}
+                scope="row"
+              >
+                Az. {isAzimuthSouth ? "S" : "N"}
+              </th>
+              <td className="navigator-moon-az-value">
+                {moonAz?.timestamp === markedTimestamp
+                  ? formatSiderealMeasurement(moonAz, isDMSFormat, {
+                      hourFormat: false,
+                      decimalPlaces,
+                    })
+                  : "TBD"}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Range</th>
+              <td className="navigator-moon-range-value">
+                {moonRange?.timestamp === markedTimestamp
+                  ? formatDecimal(moonRange.value, moonRange.units, {
+                      decimalPlaces,
+                    })
+                  : "TBD"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        {moonError && (
+          <p className="navigator-moon-position-error" role="status">
+            {moonError}
+          </p>
+        )}
+      </fieldset>
+    </div>
+  );
+}
+
 type SiderealTimeDisplayProps = {
   markedTime: string;
   julianDay: TimestampedMeasurement | null;
@@ -1562,6 +1669,14 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
   const [sunRange, setSunRange] = useState<TimestampedMeasurement | null>(null);
   const [sunError, setSunError] = useState<string | null>(null);
 
+  const [moonRA, setMoonRA] = useState<TimestampedMeasurement | null>(null);
+  const [moonDec, setMoonDec] = useState<TimestampedMeasurement | null>(null);
+  const [moonAlt, setMoonAlt] = useState<TimestampedMeasurement | null>(null);
+  const [moonAz, setMoonAz] = useState<TimestampedMeasurement | null>(null);
+  const [moonRange, setMoonRange] =
+    useState<TimestampedMeasurement | null>(null);
+  const [moonError, setMoonError] = useState<string | null>(null);
+
   const [julianDay, setJulianDay] = useState<TimestampedMeasurement | null>(
     null,
   );
@@ -1711,6 +1826,49 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       isLongitudeWest,
     );
     void fetchSunPosition(markedTime, latitude, backendLongitude, () =>
+      isCurrentRequest,
+    );
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [markedTime, observerLatitude, observerLongitude, isLongitudeWest]);
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+    setMoonRA(null);
+    setMoonDec(null);
+    setMoonAlt(null);
+    setMoonAz(null);
+    setMoonRange(null);
+    setMoonError(null);
+
+    const latitude = Number(observerLatitude);
+    const longitude = Number(observerLongitude);
+    if (
+      observerLatitude.trim() === "" ||
+      observerLongitude.trim() === "" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      if (observerLatitude.trim() !== "" || observerLongitude.trim() !== "") {
+        setMoonError(
+          "Enter valid observer latitude and longitude to calculate the Moon position.",
+        );
+      }
+      return () => {
+        isCurrentRequest = false;
+      };
+    }
+
+    const backendLongitude = convertLongitudeToBackendWest(
+      longitude,
+      isLongitudeWest,
+    );
+    void fetchMoonPosition(markedTime, latitude, backendLongitude, () =>
       isCurrentRequest,
     );
     return () => {
@@ -1918,6 +2076,73 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
       if (isCurrentRequest()) {
         console.error("Error fetching Sun position:", requestError);
         setSunError(getRequestErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function fetchMoonPosition(
+    datetime: string,
+    latitude: number,
+    longitude: number,
+    isCurrentRequest: () => boolean = () => true,
+  ) {
+    try {
+      const response = await fetch("/api/moon_position", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          datetime,
+          "observer latitude": { value: latitude, units: "degrees" },
+          "observer longitude": { value: longitude, units: "degrees" },
+        }),
+      });
+      const data: {
+        right_ascension?: Measurement;
+        declination?: Measurement;
+        altitude?: Measurement;
+        azimuth?: Measurement;
+        distance?: Measurement;
+        error?: string;
+      } = await response.json();
+
+      if (
+        !response.ok ||
+        data.right_ascension === undefined ||
+        data.declination === undefined ||
+        data.altitude === undefined ||
+        data.azimuth === undefined ||
+        data.distance === undefined ||
+        !Number.isFinite(data.right_ascension.value) ||
+        !Number.isFinite(data.declination.value) ||
+        !Number.isFinite(data.altitude.value) ||
+        !Number.isFinite(data.azimuth.value) ||
+        !Number.isFinite(data.distance.value) ||
+        typeof data.right_ascension.units !== "string" ||
+        typeof data.declination.units !== "string" ||
+        typeof data.altitude.units !== "string" ||
+        typeof data.azimuth.units !== "string" ||
+        typeof data.distance.units !== "string"
+      ) {
+        throw new Error(data.error ?? "Unable to retrieve Moon position");
+      }
+
+      if (isCurrentRequest()) {
+        const timestamp = new Date(datetime).getTime();
+        setMoonRA({ timestamp, ...data.right_ascension });
+        setMoonDec({ timestamp, ...data.declination });
+        setMoonAlt({ timestamp, ...data.altitude });
+        setMoonAz({
+          timestamp,
+          ...data.azimuth,
+          value: convertSouthAzimuthToNorth(data.azimuth.value),
+        });
+        setMoonRange({ timestamp, ...data.distance });
+        setMoonError(null);
+      }
+    } catch (requestError) {
+      if (isCurrentRequest()) {
+        console.error("Error fetching Moon position:", requestError);
+        setMoonError(getRequestErrorMessage(requestError));
       }
     }
   }
@@ -2594,6 +2819,20 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           sunAlt={sunAlt}
           sunAz={sunAz}
           sunRange={sunRange}
+          decimalPlaces={decimalPlaces}
+          isDMSFormat={isDMSFormat}
+          isAzimuthSouth={false}
+        />
+      </div>
+      <div className="starbug-card">
+        <MoonPositionDisplay
+          markedTime={markedTime}
+          moonError={moonError}
+          moonRA={moonRA}
+          moonDec={moonDec}
+          moonAlt={moonAlt}
+          moonAz={moonAz}
+          moonRange={moonRange}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
           isAzimuthSouth={false}

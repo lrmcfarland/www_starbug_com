@@ -225,6 +225,65 @@ describe("Navigator", () => {
     expect(JSON.parse(String(lastCall?.[1]?.body)).datetime).toBeTruthy();
   });
 
+  it("displays and refreshes the Moon position from the Moon API", async () => {
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () =>
+          url === "/api/timezones"
+            ? []
+            : url === "/api/moon_position"
+              ? {
+                  right_ascension: { value: 2.5, units: "hours" },
+                  declination: { value: 13.25, units: "degrees" },
+                  altitude: { value: -4, units: "degrees" },
+                  azimuth: { value: 90, units: "degrees" },
+                  distance: { value: 1.2, units: "light seconds" },
+                }
+              : {},
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    await waitFor(() => {
+      expect(document.querySelector(".navigator-moon-ra-value")).toHaveTextContent(
+        "02:30:00.00 h:m:s",
+      );
+    });
+    expect(document.querySelector(".navigator-moon-dec-value")).toHaveTextContent(
+      `13°15'00.00"`,
+    );
+    expect(document.querySelector(".navigator-moon-alt-value")).toHaveTextContent(
+      `-04°00'00.00"`,
+    );
+    expect(document.querySelector(".navigator-moon-az-value")).toHaveTextContent(
+      `270°00'00.00"`,
+    );
+    expect(document.querySelector(".navigator-moon-range-value")).toHaveTextContent(
+      "1.20 light seconds",
+    );
+
+    fireEvent.change(screen.getByLabelText("Lat."), {
+      target: { value: "12" },
+    });
+    fireEvent.change(screen.getByLabelText("Lon."), {
+      target: { value: "-45" },
+    });
+
+    await waitFor(() => {
+      const moonCalls = fetchMock.mock.calls.filter(
+        ([url]) => url === "/api/moon_position",
+      );
+      const lastCall = moonCalls[moonCalls.length - 1];
+      expect(JSON.parse(String(lastCall?.[1]?.body))).toMatchObject({
+        "observer latitude": { value: 12, units: "degrees" },
+        "observer longitude": { value: 45, units: "degrees" },
+      });
+    });
+  });
+
   it("posts the marked time and displays the returned Julian day", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url === "/api/timezones") {
@@ -1134,6 +1193,18 @@ describe("Navigator", () => {
             altitude: { value: 1, units: "degrees" },
             azimuth: { value: 1, units: "degrees" },
             distance: { value: 1, units: "light minutes" },
+          }),
+        });
+      }
+      if (url === "/api/moon_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            right_ascension: { value: 1, units: "hours" },
+            declination: { value: 1, units: "degrees" },
+            altitude: { value: 1, units: "degrees" },
+            azimuth: { value: 1, units: "degrees" },
+            distance: { value: 1, units: "light seconds" },
           }),
         });
       }
