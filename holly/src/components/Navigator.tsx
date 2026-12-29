@@ -3,6 +3,7 @@ import DatePicker from "react-datepicker";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import "react-datepicker/dist/react-datepicker.css";
 import { CascadeSelect } from "primereact/cascadeselect";
+import Plot from "react-plotly.js";
 
 const MARKED_TIME_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX";
 const DATE_PICKER_FORMAT = "yyyy-MM-dd'T'HH:mm:ss";
@@ -25,6 +26,44 @@ type TimezoneOption = {
 
 type Measurement = { value: number; units: string };
 type TimestampedMeasurement = Measurement & { timestamp: number };
+type DailySunPositionData = {
+  time: string[];
+  altitude: number[];
+  azimuth: number[];
+};
+
+function isDailySunPositionData(data: unknown): data is DailySunPositionData {
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("time" in data) ||
+    !("altitude" in data) ||
+    !("azimuth" in data) ||
+    !Array.isArray(data.time) ||
+    !Array.isArray(data.altitude) ||
+    !Array.isArray(data.azimuth) ||
+    data.time.length === 0 ||
+    data.time.length !== data.altitude.length ||
+    data.time.length !== data.azimuth.length
+  ) {
+    return false;
+  }
+
+  return (
+    data.time.every(
+      (time: unknown) =>
+        typeof time === "string" && Number.isFinite(Date.parse(time)),
+    ) &&
+    data.altitude.every(
+      (altitude: unknown) =>
+        typeof altitude === "number" && Number.isFinite(altitude),
+    ) &&
+    data.azimuth.every(
+      (azimuth: unknown) =>
+        typeof azimuth === "number" && Number.isFinite(azimuth),
+    )
+  );
+}
 
 const STAR_CATALOG: Record<
   string,
@@ -541,6 +580,12 @@ function ObserverLocationDisplay({
   );
 }
 
+type SunPathPoint = {
+  time: string;
+  altitude: number;
+  azimuth: number;
+};
+
 type SunPositionDisplayProps = {
   markedTime: string;
   sunError: string | null;
@@ -552,6 +597,9 @@ type SunPositionDisplayProps = {
   decimalPlaces: number;
   isDMSFormat: boolean;
   isAzimuthSouth: boolean;
+  observerLatitude: string;
+  observerLongitude: string;
+  isLongitudeWest: boolean;
 };
 
 function SunPositionDisplay({
@@ -565,9 +613,89 @@ function SunPositionDisplay({
   decimalPlaces,
   isDMSFormat,
   isAzimuthSouth,
+  observerLatitude,
+  observerLongitude,
+  isLongitudeWest,
 }: SunPositionDisplayProps) {
-
+  const [sunPath, setSunPath] = useState<SunPathPoint[] | null>(null);
+  const [sunPathError, setSunPathError] = useState<string | null>(null);
   const markedTimestamp = new Date(markedTime).getTime();
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+    setSunPath(null);
+    setSunPathError(null);
+
+    const latitude = Number(observerLatitude);
+    const longitude = Number(observerLongitude);
+    if (
+      observerLatitude.trim() === "" ||
+      observerLongitude.trim() === "" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      return () => {
+        isCurrentRequest = false;
+      };
+    }
+
+    const fetchSunPath = async () => {
+      try {
+        const response = await fetch("/api/daily_sun_position", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            datetime: markedTime,
+            "observer latitude": { value: latitude, units: "degrees" },
+            "observer longitude": {
+              value: convertLongitudeToBackendWest(longitude, isLongitudeWest),
+              units: "degrees",
+            },
+          }),
+        });
+        const data: unknown = await response.json();
+        if (!response.ok || !isDailySunPositionData(data)) {
+          const error =
+            typeof data === "object" &&
+            data !== null &&
+            "error" in data &&
+            typeof data.error === "string"
+              ? data.error
+              : "Unable to retrieve the Sun path";
+          throw new Error(error);
+        }
+
+        if (isCurrentRequest) {
+          setSunPath(
+            data.time.map((time, index) => ({
+              time,
+              altitude: data.altitude[index],
+              azimuth: data.azimuth[index],
+            })),
+          );
+        }
+      } catch (requestError) {
+        if (isCurrentRequest) {
+          setSunPathError(getRequestErrorMessage(requestError));
+        }
+      }
+    };
+
+    void fetchSunPath();
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [
+    markedTime,
+    observerLatitude,
+    observerLongitude,
+    isLongitudeWest,
+  ]);
+
   return (
     <>
       <div className="navigator-sun-position-content">
@@ -644,6 +772,81 @@ function SunPositionDisplay({
             <p className="navigator-sun-position-error" role="status">
               {sunError}
             </p>
+          )}
+        </fieldset>
+        <fieldset>
+          <legend>Daily Sun Path</legend>
+          {sunPathError && (
+            <p className="navigator-sun-position-error" role="status">
+              {sunPathError}
+            </p>
+          )}
+          {sunPath && (
+            <Plot
+              data={[
+                {
+                  x: sunPath.map((point) => point.time),
+                  y: sunPath.map((point) => point.altitude),
+                  customdata: sunPath.map((point) =>
+                    convertSouthAzimuthToNorth(point.azimuth),
+                  ),
+                  name: "Sun Path",
+                  type: "scatter",
+                  mode: "lines+markers",
+                  line: { color: "#f59e0b", width: 3 },
+                  marker: { size: 5, color: "#fbbf24" },
+                  hovertemplate:
+                    "<b>Time: %{x|%H:%M}</b><br>" +
+                    "Azimuth: %{customdata:.1f}°<br>" +
+                    "Altitude: %{y:.1f}°<extra></extra>",
+                },
+                ...(sunAlt !== null &&
+                sunAz !== null &&
+                sunAlt.timestamp === markedTimestamp &&
+                sunAz.timestamp === markedTimestamp
+                  ? [
+                      {
+                        x: [markedTime],
+                        y: [sunAlt.value],
+                        customdata: [sunAz.value],
+                        name: "Current Sun Position",
+                        type: "scatter" as const,
+                        mode: "markers" as const,
+                        marker: {
+                          size: 14,
+                          color: "#ef4444",
+                          symbol: "circle",
+                        },
+                        hovertemplate:
+                          "<b>Current Position (%{x|%H:%M})</b><br>" +
+                          "Azimuth: %{customdata:.1f}°<br>" +
+                          "Altitude: %{y:.1f}°<extra></extra>",
+                      },
+                    ]
+                  : []),
+              ]}
+              layout={{
+                title: `Solar Path (${markedTime.slice(0, 10)})`,
+                xaxis: {
+                  type: "date",
+                  title: "Time",
+                  tickformat: "%H:%M",
+                  dtick: 3600000,
+                  gridcolor: "#333",
+                },
+                yaxis: {
+                  title: { text: "Altitude (°)", standoff: 12 },
+                  range: [-90, 90],
+                  gridcolor: "#333",
+                },
+                paper_bgcolor: "#111",
+                plot_bgcolor: "#111",
+                font: { color: "#fff" },
+                showlegend: true,
+              }}
+              useResizeHandler
+              style={{ width: "100%", height: "450px" }}
+            />
           )}
         </fieldset>
       </div>
@@ -2822,6 +3025,9 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
           isAzimuthSouth={false}
+          observerLatitude={observerLatitude}
+          observerLongitude={observerLongitude}
+          isLongitudeWest={isLongitudeWest}
         />
       </div>
       <div className="starbug-card">

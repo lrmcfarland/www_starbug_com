@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from navicomp import ValueWithUnits
-from navicomp.bodies import moon, sun
+from navicomp.bodies import moon, sun, plot_data
 from navicomp.transforms.units import dms_to_degrees, hms_to_hours
 
 
@@ -92,3 +92,41 @@ class TestMoonPosition:
                 expected_value["value"], abs=absolute_tolerance
             )
             assert result[name]["units"] == expected_value["units"]
+
+
+class TestSunPlotData:
+
+    @pytest.mark.parametrize(
+        ("φ", "L", "a_datetime", "expected", "absolute_tolerance"),
+        [
+            (
+                ValueWithUnits(value=0, units="degrees"),
+                ValueWithUnits(value=0, units="degrees"),
+                datetime(2026, 12, 28, 0, 0, tzinfo=ZoneInfo("UTC")),
+                {
+                    "right_ascension": ValueWithUnits(value=13.225389, units="hours"),
+                    "declination": ValueWithUnits(value=-7.78507, units="degrees"),
+                    "distance": ValueWithUnits(
+                        value=8.297285211, units="light minutes"
+                    ),
+                },
+                1e-3,
+            )  # Meeus ex. 25.a
+        ],
+    )
+    def test_daily_sun_position_plotdata(
+        self,
+        φ: ValueWithUnits,
+        L: ValueWithUnits,
+        a_datetime: datetime,
+        expected: dict[str, ValueWithUnits],
+        absolute_tolerance: float,
+    ):
+        """Test sun plot data"""
+        result = plot_data.daily_sun_position(
+            φ=φ,
+            L=L,
+            a_datetime=a_datetime,
+        )
+        print(result, expected, absolute_tolerance)
+        # TODO assert something.

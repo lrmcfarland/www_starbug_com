@@ -65,6 +65,18 @@ vi.mock("primereact/cascadeselect", () => ({
   },
 }));
 
+vi.mock("react-plotly.js", () => ({
+  default: ({
+    data,
+  }: {
+    data: Array<{ x: unknown[]; y: number[] }>;
+  }) =>
+    React.createElement("div", {
+      "data-testid": "sun-path-plot",
+      "data-points": JSON.stringify(data),
+    }),
+}));
+
 import {
   act,
   fireEvent,
@@ -223,6 +235,61 @@ describe("Navigator", () => {
     const calls = sunPositionCalls();
     const lastCall = calls[calls.length - 1];
     expect(JSON.parse(String(lastCall?.[1]?.body)).datetime).toBeTruthy();
+  });
+
+  it("plots the daily Sun path returned by the daily position API", async () => {
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => {
+          if (url === "/api/timezones") {
+            return [];
+          }
+          if (url === "/api/daily_sun_position") {
+            return {
+              time: [
+                "2026-12-28T08:00:00+00:00",
+                "2026-12-28T09:00:00+00:00",
+              ],
+              altitude: [10, 20],
+              azimuth: [0, 90],
+            };
+          }
+          if (url === "/api/sun_position") {
+            return {
+              right_ascension: { value: 1, units: "hours" },
+              declination: { value: 1, units: "degrees" },
+              altitude: { value: -5, units: "degrees" },
+              azimuth: { value: 90, units: "degrees" },
+              distance: { value: 1, units: "light minutes" },
+            };
+          }
+          return {};
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navigator />);
+
+    const plot = await screen.findByTestId("sun-path-plot");
+    const plottedData = JSON.parse(
+      plot.getAttribute("data-points") ?? "[]",
+    ) as Array<{ x: string[]; y: number[] }>;
+    expect(plottedData[0].x).toEqual([
+      "2026-12-28T08:00:00+00:00",
+      "2026-12-28T09:00:00+00:00",
+    ]);
+    expect(plottedData[0].y).toEqual([10, 20]);
+    expect(plottedData[1].y).toEqual([-5]);
+
+    const dailyRequest = fetchMock.mock.calls.find(
+      ([url]) => url === "/api/daily_sun_position",
+    );
+    expect(JSON.parse(String(dailyRequest?.[1]?.body))).toMatchObject({
+      "observer latitude": { value: 0, units: "degrees" },
+      "observer longitude": { value: 0, units: "degrees" },
+    });
   });
 
   it("displays and refreshes the Moon position from the Moon API", async () => {
@@ -1196,6 +1263,16 @@ describe("Navigator", () => {
           }),
         });
       }
+      if (url === "/api/daily_sun_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            time: ["2026-12-28T00:00:00+00:00"],
+            altitude: [0],
+            azimuth: [0],
+          }),
+        });
+      }
       if (url === "/api/moon_position") {
         return Promise.resolve({
           ok: true,
@@ -1296,6 +1373,16 @@ describe("Navigator", () => {
             altitude: { value: 1, units: "degrees" },
             azimuth: { value: 1, units: "degrees" },
             distance: { value: 1, units: "light minutes" },
+          }),
+        });
+      }
+      if (url === "/api/daily_sun_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            time: ["2026-12-28T00:00:00+00:00"],
+            altitude: [0],
+            azimuth: [0],
           }),
         });
       }

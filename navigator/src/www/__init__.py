@@ -3,7 +3,7 @@ import datetime
 from flask import Flask, jsonify, request
 
 from navicomp import ValueWithUnits, time
-from navicomp.bodies import moon, sun
+from navicomp.bodies import moon, sun, plot_data
 from navicomp.transforms.ec_eq_hz import Meeus
 
 
@@ -162,6 +162,33 @@ def create_app(config_class=None):
                 api_datetime,
             )
             return jsonify({**sun_position, **horizontal_position})
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/daily_sun_position", methods=["POST"])
+    def api_daily_sun_position():
+        """Calculate the Sun's equatorial and horizontal position for a day."""
+        data = request.get_json()
+
+        error_response = _validate_required_fields(
+            data, ("datetime", "observer latitude", "observer longitude")
+        )
+        if error_response is not None:
+            return error_response
+
+        try:
+            api_datetime = datetime.datetime.fromisoformat(data["datetime"])
+            daily_positions = plot_data.daily_sun_position(
+                data["observer latitude"],
+                data["observer longitude"],
+                api_datetime,
+            )
+            daily_positions["time"] = [
+                observation_time.isoformat()
+                for observation_time in daily_positions["time"]
+            ]
+
+            return jsonify(daily_positions)
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
