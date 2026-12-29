@@ -178,6 +178,20 @@ describe("Navigator", () => {
       .toHaveAttribute("title", "Declination");
     expect(screen.getAllByRole("row", { name: /R\.A\./ })[0].querySelector("th"))
       .toHaveAttribute("title", "Right ascension");
+    for (const body of ["sun", "moon"]) {
+      expect(
+        document
+          .querySelector(`.navigator-${body}-alt-value`)
+          ?.closest("tr")
+          ?.querySelector("th"),
+      ).toHaveAttribute("title", "Altitude above the horizon");
+      expect(
+        document
+          .querySelector(`.navigator-${body}-az-value`)
+          ?.closest("tr")
+          ?.querySelector("th"),
+      ).toHaveAttribute("title", "Azimuth from North");
+    }
 
     const sunRightAscension = document.querySelector(
       ".navigator-sun-ra-value",
@@ -207,6 +221,17 @@ describe("Navigator", () => {
     expect(document.querySelector(".navigator-sun-az-value")).toHaveTextContent(
       "270.00 degrees",
     );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
+    expect(document.querySelector(".navigator-sun-az-value")).toHaveTextContent(
+      "90.00 degrees",
+    );
+    expect(
+      document
+        .querySelector(".navigator-sun-az-value")
+        ?.closest("tr")
+        ?.querySelector("th"),
+    ).toHaveAttribute("title", "Azimuth from South");
 
     const sunPositionCalls = () =>
       fetchMock.mock.calls.filter(([url]) => url === "/api/sun_position");
@@ -400,6 +425,12 @@ describe("Navigator", () => {
     );
     expect(document.querySelector(".navigator-moon-range-value")).toHaveTextContent(
       "1.20 light seconds",
+    );
+
+    fireEvent.click(screen.getByText("Options"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
+    expect(document.querySelector(".navigator-moon-az-value")).toHaveTextContent(
+      `90°00'00.00"`,
     );
 
     fireEvent.change(screen.getByLabelText("Lat."), {
@@ -843,10 +874,11 @@ describe("Navigator", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Azimuth South" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Azimuth (degrees)")).toHaveValue(120);
-      expect(screen.getByText("Az. S", { selector: "th" })).toHaveAttribute(
-        "title",
-        "Azimuth from South",
-      );
+      expect(
+        within(
+          screen.getByRole("group", { name: "Horizontal coordinates" }),
+        ).getByText("Az. S", { selector: "th" }),
+      ).toHaveAttribute("title", "Azimuth from South");
     });
 
     const altitudeInput = screen.getByLabelText("Altitude (degrees)");

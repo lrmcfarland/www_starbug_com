@@ -939,7 +939,9 @@ function SunPositionDisplay({
                 </td>
               </tr>
               <tr>
-                <th scope="row">Alt.</th>
+                <th title="Altitude above the horizon" scope="row">
+                  Alt.
+                </th>
                 <td className="navigator-sun-alt-value">
                   {sunAlt?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(sunAlt, isDMSFormat, {
@@ -958,10 +960,16 @@ function SunPositionDisplay({
                 </th>
                 <td className="navigator-sun-az-value">
                   {sunAz?.timestamp === markedTimestamp
-                    ? formatSiderealMeasurement(sunAz, isDMSFormat, {
-                        hourFormat: false,
-                        decimalPlaces,
-                      })
+                    ? formatSiderealMeasurement(
+                        {
+                          ...sunAz,
+                          value: isAzimuthSouth
+                            ? convertNorthAzimuthToSouth(sunAz.value)
+                            : sunAz.value,
+                        },
+                        isDMSFormat,
+                        { hourFormat: false, decimalPlaces },
+                      )
                     : "TBD"}
                 </td>
               </tr>
@@ -1051,7 +1059,9 @@ function MoonPositionDisplay({
               </td>
             </tr>
             <tr>
-              <th scope="row">Alt.</th>
+              <th title="Altitude above the horizon" scope="row">
+                Alt.
+              </th>
               <td className="navigator-moon-alt-value">
                 {moonAlt?.timestamp === markedTimestamp
                   ? formatSiderealMeasurement(moonAlt, isDMSFormat, {
@@ -1070,10 +1080,16 @@ function MoonPositionDisplay({
               </th>
               <td className="navigator-moon-az-value">
                 {moonAz?.timestamp === markedTimestamp
-                  ? formatSiderealMeasurement(moonAz, isDMSFormat, {
-                      hourFormat: false,
-                      decimalPlaces,
-                    })
+                  ? formatSiderealMeasurement(
+                      {
+                        ...moonAz,
+                        value: isAzimuthSouth
+                          ? convertNorthAzimuthToSouth(moonAz.value)
+                          : moonAz.value,
+                      },
+                      isDMSFormat,
+                      { hourFormat: false, decimalPlaces },
+                    )
                   : "TBD"}
               </td>
             </tr>
@@ -3196,7 +3212,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           sunRange={sunRange}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
-          isAzimuthSouth={false}
+          isAzimuthSouth={isAzimuthSouth}
         />
       </div>
       <div className="starbug-card">
@@ -3210,7 +3226,7 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           moonRange={moonRange}
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
-          isAzimuthSouth={false}
+          isAzimuthSouth={isAzimuthSouth}
         />
       </div>
       <div className="starbug-card">
