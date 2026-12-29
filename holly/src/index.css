@@ -352,6 +352,13 @@ select {
   cursor: text;
 }
 
+.navigator-location-map {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 55vw, 480px);
+  border: 0;
+}
+
 .react-datepicker__input-container input:focus {
   outline: 2px solid var(--accent-secondary);
   outline-offset: 2px;

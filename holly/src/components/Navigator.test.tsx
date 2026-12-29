@@ -325,9 +325,10 @@ describe("Navigator", () => {
     );
     const initialLayout = JSON.parse(
       plot.getAttribute("data-layout") ?? "{}",
-    ) as { title?: { subtitle?: { text?: string } } };
-    expect(initialLayout.title?.subtitle?.text).toMatch(
-      /^\d{4}-\d{2}-\d{2} \| Lat 00°00'00\.00", Lon 00°00'00\.00" E$/,
+    ) as { title?: { text?: string; subtitle?: { text?: string } } };
+    expect(initialLayout.title?.text).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(initialLayout.title?.subtitle?.text).toBe(
+      'Lat 00°00\'00.00", Lon 00°00\'00.00" E',
     );
 
     await waitFor(() => {
@@ -380,9 +381,10 @@ describe("Navigator", () => {
     await waitFor(() => {
       const layout = JSON.parse(
         plot.getAttribute("data-layout") ?? "{}",
-      ) as { title?: { subtitle?: { text?: string } } };
-      expect(layout.title?.subtitle?.text).toMatch(
-        /\| Lat 00°00'00\.00", Lon -74°30'00\.00" E$/,
+      ) as { title?: { text?: string; subtitle?: { text?: string } } };
+      expect(layout.title?.text).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(layout.title?.subtitle?.text).toBe(
+        'Lat 00°00\'00.00", Lon -74°30\'00.00" E',
       );
     });
   });
@@ -1281,6 +1283,56 @@ describe("Navigator", () => {
 
     expect(screen.getByLabelText("Lat.")).toHaveValue(0);
     expect(screen.getByLabelText("Lon.")).toHaveValue(0);
+  });
+
+  it("centers the Google Maps card on valid observer coordinates", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: async () => (url === "/api/timezones" ? [] : {}),
+        }),
+      ),
+    );
+
+    render(<Navigator />);
+
+    const map = screen.getByTitle(
+      "Google Maps centered on observer location",
+    ) as HTMLIFrameElement;
+    expect(map.src).toBe(
+      "https://www.google.com/maps?q=0,0&z=12&output=embed",
+    );
+
+    fireEvent.change(screen.getByLabelText("Lat."), {
+      target: { value: "37.7749" },
+    });
+    fireEvent.change(screen.getByLabelText("Lon."), {
+      target: { value: "-122.4194" },
+    });
+    expect(map.src).toBe(
+      "https://www.google.com/maps?q=37.7749,-122.4194&z=12&output=embed",
+    );
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Observer Longitude Positive West",
+      }),
+    );
+    expect(map.src).toBe(
+      "https://www.google.com/maps?q=37.7749,-122.4194&z=12&output=embed",
+    );
+
+    fireEvent.change(screen.getByLabelText("Lat."), {
+      target: { value: "91" },
+    });
+    expect(
+      screen.queryByTitle("Google Maps centered on observer location"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Enter valid observer coordinates to show the map."),
+    ).toBeInTheDocument();
   });
 
   it("shows an API error when the request fails", async () => {

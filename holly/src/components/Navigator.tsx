@@ -217,7 +217,7 @@ function CombinedDailyPositionPlot({
   const observerSubtitle = hasValidObserverCoordinates
     ? `Lat ${latitudeDMS}, Lon ${longitudeDMS} ${isLongitudeWest ? "W" : "E"}`
     : "Observer: TBD";
-  const plotSubtitle = `${markedTime.slice(0, 10)} | ${observerSubtitle}`;
+  const plotTitle = `${markedTime.slice(0, 10)}`;
 
   return (
     <fieldset>
@@ -326,8 +326,8 @@ function CombinedDailyPositionPlot({
           ]}
           layout={{
             title: {
-              text: "Altitude over time",
-              subtitle: { text: plotSubtitle },
+              text: plotTitle,
+              subtitle: { text: observerSubtitle },
               x: 0.5,
               xanchor: "center",
               y: 0.98,
@@ -868,8 +868,53 @@ function ObserverLocationDisplay({
               </tr>
             </tbody>
           </table>
+          <ObserverLocationMap
+            observerLatitude={observerLatitude}
+            observerLongitude={observerLongitude}
+            isLongitudeWest={isLongitudeWest}
+          />
         </fieldset>
       </div>
+    </>
+  );
+}
+
+function ObserverLocationMap({
+  observerLatitude,
+  observerLongitude,
+  isLongitudeWest,
+}: {
+  observerLatitude: string;
+  observerLongitude: string;
+  isLongitudeWest: boolean;
+}) {
+  const latitude = Number(observerLatitude);
+  const longitude = Number(observerLongitude);
+  const hasValidCoordinates =
+    observerLatitude.trim() !== "" &&
+    observerLongitude.trim() !== "" &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    longitude >= -180 &&
+    longitude <= 180;
+  const mapLongitude = isLongitudeWest ? -longitude : longitude;
+
+  return (
+    <>
+      <h2></h2>
+      {hasValidCoordinates ? (
+        <iframe
+          className="navigator-location-map"
+          title="Google Maps centered on observer location"
+          src={`https://www.google.com/maps?q=${latitude},${mapLongitude}&z=12&output=embed`}
+          loading="lazy"
+          allowFullScreen
+        />
+      ) : (
+        <p role="status">Enter valid observer coordinates to show the map.</p>
+      )}
     </>
   );
 }
