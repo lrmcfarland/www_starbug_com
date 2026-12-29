@@ -1494,8 +1494,8 @@ function EcEqHzTranslationDisplay({
     <>
       <div className="navigator-translation-display">
         <details>
-          <summary>Coordinate Translation</summary>
-          <fieldset aria-label="Coordinate Translation">
+          <summary>Stars</summary>
+          <fieldset aria-label="Stars">
           <div className="navigator-translation-content">
             <fieldset>
               <legend>Ecliptic coordinates</legend>
@@ -3206,23 +3206,6 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
         />
       </div>
       <div className="starbug-card">
-        <SiderealTimeDisplay
-          markedTime={markedTime}
-          julianDay={julianDay}
-          obliquity_mean={obliquityMean}
-          nutation_longitude={nutationLongitude}
-          nutation_obliquity={nutationObliquity}
-          obliquity_true={obliquityTrue}
-          gmst={gmst}
-          lmst={lmst}
-          gast={gast}
-          last={last}
-          era={era}
-          decimalPlaces={decimalPlaces}
-          isDMSFormat={isDMSFormat}
-        />
-      </div>
-      <div className="starbug-card">
         <EcEqHzTranslationDisplay
           markedTime={markedTime}
           observerLatitude={observerLatitude}
@@ -3242,6 +3225,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
           isAzimuthSouth={isAzimuthSouth}
+        />
+      </div>
+      <div className="starbug-card">
+        <SiderealTimeDisplay
+          markedTime={markedTime}
+          julianDay={julianDay}
+          obliquity_mean={obliquityMean}
+          nutation_longitude={nutationLongitude}
+          nutation_obliquity={nutationObliquity}
+          obliquity_true={obliquityTrue}
+          gmst={gmst}
+          lmst={lmst}
+          gast={gast}
+          last={last}
+          era={era}
+          decimalPlaces={decimalPlaces}
+          isDMSFormat={isDMSFormat}
         />
       </div>
       <div className="starbug-card">

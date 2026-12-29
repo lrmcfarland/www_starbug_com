@@ -138,7 +138,7 @@ describe("Navigator", () => {
   it("allows Coordinate Translation, Options, and References to expand", () => {
     render(<Navigator />);
 
-    for (const name of ["Coordinate Translation", "Options", "References"]) {
+    for (const name of ["Stars", "Options", "References"]) {
       const summary = screen.getByText(name);
       const section = summary.closest("details");
 
@@ -590,7 +590,7 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    fireEvent.click(screen.getByText("Coordinate Translation"));
+    fireEvent.click(screen.getByText("Stars"));
     fireEvent.click(screen.getByText("Options"));
 
     const initialRightAscensionInput = screen.getByLabelText(
