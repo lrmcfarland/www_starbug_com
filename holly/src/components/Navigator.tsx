@@ -164,77 +164,160 @@ function useDailyBodyPosition(
   return { points, error };
 }
 
-type DailyBodyPositionPlotProps = {
-  bodyName: string;
+type CombinedDailyPositionPlotProps = {
   markedTime: string;
-  points: DailyBodyPositionPoint[] | null;
-  error: string | null;
-  currentAltitude: TimestampedMeasurement | null;
-  currentAzimuth: TimestampedMeasurement | null;
-  lineColor: string;
-  pointColor: string;
-  currentColor: string;
+  observerLatitude: string;
+  observerLongitude: string;
+  isLongitudeWest: boolean;
+  decimalPlaces: number;
+  sunPath: DailyBodyPositionPoint[] | null;
+  sunPathError: string | null;
+  sunAltitude: TimestampedMeasurement | null;
+  sunAzimuth: TimestampedMeasurement | null;
+  moonPath: DailyBodyPositionPoint[] | null;
+  moonPathError: string | null;
+  moonAltitude: TimestampedMeasurement | null;
+  moonAzimuth: TimestampedMeasurement | null;
 };
 
-function DailyBodyPositionPlot({
-  bodyName,
+function CombinedDailyPositionPlot({
   markedTime,
-  points,
-  error,
-  currentAltitude,
-  currentAzimuth,
-  lineColor,
-  pointColor,
-  currentColor,
-}: DailyBodyPositionPlotProps) {
+  observerLatitude,
+  observerLongitude,
+  isLongitudeWest,
+  decimalPlaces,
+  sunPath,
+  sunPathError,
+  sunAltitude,
+  sunAzimuth,
+  moonPath,
+  moonPathError,
+  moonAltitude,
+  moonAzimuth,
+}: CombinedDailyPositionPlotProps) {
   const markedTimestamp = new Date(markedTime).getTime();
+  const latitude = Number(observerLatitude);
+  const longitude = Number(observerLongitude);
+  const hasValidObserverCoordinates =
+    observerLatitude.trim() !== "" &&
+    observerLongitude.trim() !== "" &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    longitude >= -180 &&
+    longitude <= 180;
+  const latitudeDMS = formatDMSString(decimalToDMS(latitude, { decimalPlaces }), {
+    decimalPlaces,
+  });
+  const longitudeDMS = formatDMSString(
+    decimalToDMS(longitude, { decimalPlaces }),
+    { decimalPlaces },
+  );
+  const observerSubtitle = hasValidObserverCoordinates
+    ? `Lat ${latitudeDMS}, Lon ${longitudeDMS} ${isLongitudeWest ? "W" : "E"}`
+    : "Observer: TBD";
+  const plotSubtitle = `${markedTime.slice(0, 10)} | ${observerSubtitle}`;
 
   return (
     <fieldset>
-      <legend>Daily {bodyName} Path</legend>
-      {error && (
+      <legend>Altitude over time for the day</legend>
+      {sunPathError && (
         <p className="navigator-sun-position-error" role="status">
-          {error}
+          {sunPathError}
         </p>
       )}
-      {points && (
+      {moonPathError && (
+        <p className="navigator-moon-position-error" role="status">
+          {moonPathError}
+        </p>
+      )}
+      {(sunPath || moonPath) && (
         <Plot
           data={[
-            {
-              x: points.map((point) => point.time),
-              y: points.map((point) => point.altitude),
-              customdata: points.map((point) =>
-                convertSouthAzimuthToNorth(point.azimuth),
-              ),
-              name: `${bodyName} Path`,
-              type: "scatter",
-              mode: "lines+markers",
-              line: { color: lineColor, width: 3 },
-              marker: { size: 5, color: pointColor },
-              hovertemplate:
-                "<b>Time: %{x|%H:%M}</b><br>" +
-                "Azimuth: %{customdata:.1f}°<br>" +
-                "Altitude: %{y:.1f}°<extra></extra>",
-            },
-            ...(currentAltitude !== null &&
-            currentAzimuth !== null &&
-            currentAltitude.timestamp === markedTimestamp &&
-            currentAzimuth.timestamp === markedTimestamp
+            ...(sunPath
+              ? [
+                  {
+                    x: sunPath.map((point) => point.time),
+                    y: sunPath.map((point) => point.altitude),
+                    customdata: sunPath.map((point) =>
+                      convertSouthAzimuthToNorth(point.azimuth),
+                    ),
+                    name: "Sun Path",
+                    type: "scatter" as const,
+                    mode: "lines+markers" as const,
+                    line: { color: "#f59e0b", width: 3 },
+                    marker: { size: 5, color: "#fbbf24" },
+                    hovertemplate:
+                      "<b>Sun: %{x|%H:%M}</b><br>" +
+                      "Azimuth: %{customdata:.1f}°<br>" +
+                      "Altitude: %{y:.1f}°<extra></extra>",
+                  },
+                ]
+              : []),
+            ...(sunAltitude !== null &&
+            sunAzimuth !== null &&
+            sunAltitude.timestamp === markedTimestamp &&
+            sunAzimuth.timestamp === markedTimestamp
               ? [
                   {
                     x: [markedTime],
-                    y: [currentAltitude.value],
-                    customdata: [currentAzimuth.value],
-                    name: `Current ${bodyName} Position`,
+                    y: [sunAltitude.value],
+                    customdata: [sunAzimuth.value],
+                    name: "Marked Sun Altitude",
                     type: "scatter" as const,
                     mode: "markers" as const,
                     marker: {
                       size: 14,
-                      color: currentColor,
+                      color: "#ef4444",
                       symbol: "circle",
                     },
                     hovertemplate:
-                      `<b>Current ${bodyName} (%{x|%H:%M})</b><br>` +
+                      "<b>Current Sun (%{x|%H:%M})</b><br>" +
+                      "Azimuth: %{customdata:.1f}°<br>" +
+                      "Altitude: %{y:.1f}°<extra></extra>",
+                  },
+                ]
+              : []),
+            ...(moonPath
+              ? [
+                  {
+                    x: moonPath.map((point) => point.time),
+                    y: moonPath.map((point) => point.altitude),
+                    customdata: moonPath.map((point) =>
+                      convertSouthAzimuthToNorth(point.azimuth),
+                    ),
+                    name: "Moon Path",
+                    type: "scatter" as const,
+                    mode: "lines+markers" as const,
+                    line: { color: "#a1a1aa", width: 3 },
+                    marker: { size: 5, color: "#e5e7eb" },
+                    hovertemplate:
+                      "<b>Moon: %{x|%H:%M}</b><br>" +
+                      "Azimuth: %{customdata:.1f}°<br>" +
+                      "Altitude: %{y:.1f}°<extra></extra>",
+                  },
+                ]
+              : []),
+            ...(moonAltitude !== null &&
+            moonAzimuth !== null &&
+            moonAltitude.timestamp === markedTimestamp &&
+            moonAzimuth.timestamp === markedTimestamp
+              ? [
+                  {
+                    x: [markedTime],
+                    y: [moonAltitude.value],
+                    customdata: [moonAzimuth.value],
+                    name: "Marked Moon Altitude",
+                    type: "scatter" as const,
+                    mode: "markers" as const,
+                    marker: {
+                      size: 14,
+                      color: "#38bdf8",
+                      symbol: "circle",
+                    },
+                    hovertemplate:
+                      "<b>Current Moon (%{x|%H:%M})</b><br>" +
                       "Azimuth: %{customdata:.1f}°<br>" +
                       "Altitude: %{y:.1f}°<extra></extra>",
                   },
@@ -242,7 +325,14 @@ function DailyBodyPositionPlot({
               : []),
           ]}
           layout={{
-            title: `${bodyName} Path (${markedTime.slice(0, 10)})`,
+            title: {
+              text: "Altitude over time",
+              subtitle: { text: plotSubtitle },
+              x: 0.5,
+              xanchor: "center",
+              y: 0.98,
+              yanchor: "top",
+            },
             xaxis: {
               type: "date",
               title: "Time",
@@ -255,6 +345,7 @@ function DailyBodyPositionPlot({
               range: [-90, 90],
               gridcolor: "#333",
             },
+            margin: { t: 70 },
             paper_bgcolor: "#111",
             plot_bgcolor: "#111",
             font: { color: "#fff" },
@@ -794,9 +885,6 @@ type SunPositionDisplayProps = {
   decimalPlaces: number;
   isDMSFormat: boolean;
   isAzimuthSouth: boolean;
-  observerLatitude: string;
-  observerLongitude: string;
-  isLongitudeWest: boolean;
 };
 
 function SunPositionDisplay({
@@ -810,18 +898,7 @@ function SunPositionDisplay({
   decimalPlaces,
   isDMSFormat,
   isAzimuthSouth,
-  observerLatitude,
-  observerLongitude,
-  isLongitudeWest,
 }: SunPositionDisplayProps) {
-  const { points: sunPath, error: sunPathError } = useDailyBodyPosition(
-    "/api/daily_sun_position",
-    "Sun",
-    markedTime,
-    observerLatitude,
-    observerLongitude,
-    isLongitudeWest,
-  );
   const markedTimestamp = new Date(markedTime).getTime();
 
   return (
@@ -902,17 +979,6 @@ function SunPositionDisplay({
             </p>
           )}
         </fieldset>
-        <DailyBodyPositionPlot
-          bodyName="Sun"
-          markedTime={markedTime}
-          points={sunPath}
-          error={sunPathError}
-          currentAltitude={sunAlt}
-          currentAzimuth={sunAz}
-          lineColor="#f59e0b"
-          pointColor="#fbbf24"
-          currentColor="#ef4444"
-        />
       </div>
     </>
   );
@@ -929,9 +995,6 @@ type MoonPositionDisplayProps = {
   decimalPlaces: number;
   isDMSFormat: boolean;
   isAzimuthSouth: boolean;
-  observerLatitude: string;
-  observerLongitude: string;
-  isLongitudeWest: boolean;
 };
 
 function MoonPositionDisplay({
@@ -945,18 +1008,7 @@ function MoonPositionDisplay({
   decimalPlaces,
   isDMSFormat,
   isAzimuthSouth,
-  observerLatitude,
-  observerLongitude,
-  isLongitudeWest,
 }: MoonPositionDisplayProps) {
-  const { points: moonPath, error: moonPathError } = useDailyBodyPosition(
-    "/api/daily_moon_position",
-    "Moon",
-    markedTime,
-    observerLatitude,
-    observerLongitude,
-    isLongitudeWest,
-  );
   const markedTimestamp = new Date(markedTime).getTime();
   return (
     <div className="navigator-moon-position-content">
@@ -1035,17 +1087,6 @@ function MoonPositionDisplay({
           </p>
         )}
       </fieldset>
-      <DailyBodyPositionPlot
-        bodyName="Moon"
-        markedTime={markedTime}
-        points={moonPath}
-        error={moonPathError}
-        currentAltitude={moonAlt}
-        currentAzimuth={moonAz}
-        lineColor="#a1a1aa"
-        pointColor="#e5e7eb"
-        currentColor="#38bdf8"
-      />
     </div>
   );
 }
@@ -3049,6 +3090,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
     );
   }
 
+  const { points: sunPath, error: sunPathError } = useDailyBodyPosition(
+    "/api/daily_sun_position",
+    "Sun",
+    markedTime,
+    observerLatitude,
+    observerLongitude,
+    isLongitudeWest,
+  );
+  const { points: moonPath, error: moonPathError } = useDailyBodyPosition(
+    "/api/daily_moon_position",
+    "Moon",
+    markedTime,
+    observerLatitude,
+    observerLongitude,
+    isLongitudeWest,
+  );
+
   const errors = Array.from(
     new Set(
       [
@@ -3103,6 +3161,23 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
         />
       </div>
       <div className="starbug-card">
+        <CombinedDailyPositionPlot
+          markedTime={markedTime}
+          observerLatitude={observerLatitude}
+          observerLongitude={observerLongitude}
+          isLongitudeWest={isLongitudeWest}
+          decimalPlaces={decimalPlaces}
+          sunPath={sunPath}
+          sunPathError={sunPathError}
+          sunAltitude={sunAlt}
+          sunAzimuth={sunAz}
+          moonPath={moonPath}
+          moonPathError={moonPathError}
+          moonAltitude={moonAlt}
+          moonAzimuth={moonAz}
+        />
+      </div>
+      <div className="starbug-card">
         <SunPositionDisplay
           markedTime={markedTime}
           sunError={sunError}
@@ -3114,9 +3189,6 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
           isAzimuthSouth={false}
-          observerLatitude={observerLatitude}
-          observerLongitude={observerLongitude}
-          isLongitudeWest={isLongitudeWest}
         />
       </div>
       <div className="starbug-card">
@@ -3131,9 +3203,6 @@ function NavigatorDisplay({ timezone = "UTC" }: { timezone?: string }) {
           decimalPlaces={decimalPlaces}
           isDMSFormat={isDMSFormat}
           isAzimuthSouth={false}
-          observerLatitude={observerLatitude}
-          observerLongitude={observerLongitude}
-          isLongitudeWest={isLongitudeWest}
         />
       </div>
       <div className="starbug-card">

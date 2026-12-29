@@ -552,9 +552,11 @@ class TestSunPositionAPI:
 
         assert response.status_code == 200
         data = response.get_json()
-        assert len(data["time"]) == 24
+        assert len(data["time"]) == 288
         assert data["time"][0] == "2026-12-28T00:00:00+00:00"
-        assert len(data["altitude"]) == len(data["azimuth"]) == 24
+        assert data["time"][1] == "2026-12-28T00:05:00+00:00"
+        assert data["time"][-1] == "2026-12-28T23:55:00+00:00"
+        assert len(data["altitude"]) == len(data["azimuth"]) == 288
         assert all(isinstance(value, (int, float)) for value in data["altitude"])
         assert all(isinstance(value, (int, float)) for value in data["azimuth"])
 
@@ -652,9 +654,11 @@ class TestMoonPositionAPI:
 
         assert response.status_code == 200
         data = response.get_json()
-        assert len(data["time"]) == 24
+        assert len(data["time"]) == 288
         assert data["time"][0] == "2026-12-28T00:00:00+00:00"
-        assert len(data["altitude"]) == len(data["azimuth"]) == 24
+        assert data["time"][1] == "2026-12-28T00:05:00+00:00"
+        assert data["time"][-1] == "2026-12-28T23:55:00+00:00"
+        assert len(data["altitude"]) == len(data["azimuth"]) == 288
         assert all(isinstance(value, (int, float)) for value in data["altitude"])
         assert all(isinstance(value, (int, float)) for value in data["azimuth"])
 

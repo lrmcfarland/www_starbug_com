@@ -68,13 +68,16 @@ vi.mock("primereact/cascadeselect", () => ({
 vi.mock("react-plotly.js", () => ({
   default: ({
     data,
+    layout,
   }: {
     data: Array<{ x: unknown[]; y: number[]; name?: string }>;
+    layout?: unknown;
   }) =>
     React.createElement("div", {
-      "data-testid": "daily-position-plot",
-      "data-series": data[0]?.name,
+      "data-testid": "combined-daily-position-plot",
+      "data-series": data.map((trace) => trace.name).join("|"),
       "data-points": JSON.stringify(data),
+      "data-layout": JSON.stringify(layout),
     }),
 }));
 
@@ -210,6 +213,7 @@ describe("Navigator", () => {
     fireEvent.change(screen.getByLabelText("Lon."), {
       target: { value: "-74" },
     });
+    expect(screen.getByLabelText("Lon.")).toHaveValue(-74);
 
     await waitFor(() => {
       const calls = sunPositionCalls();
@@ -285,25 +289,47 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    const plots = await screen.findAllByTestId("daily-position-plot");
-    const sunPlot = plots.find((plot) => plot.dataset.series === "Sun Path");
-    const moonPlot = plots.find((plot) => plot.dataset.series === "Moon Path");
-    expect(sunPlot).toBeDefined();
-    expect(moonPlot).toBeDefined();
+    const plot = await screen.findByTestId("combined-daily-position-plot");
+    expect(screen.getAllByTestId("combined-daily-position-plot")).toHaveLength(
+      1,
+    );
+    const initialLayout = JSON.parse(
+      plot.getAttribute("data-layout") ?? "{}",
+    ) as { title?: { subtitle?: { text?: string } } };
+    expect(initialLayout.title?.subtitle?.text).toMatch(
+      /^\d{4}-\d{2}-\d{2} \| Lat 00°00'00\.00", Lon 00°00'00\.00" E$/,
+    );
+
+    await waitFor(() => {
+      const traces = JSON.parse(
+        plot.getAttribute("data-points") ?? "[]",
+      ) as Array<{ y: number[]; name: string }>;
+      expect(
+        traces.find((trace) => trace.name === "Marked Sun Altitude")?.y,
+      ).toEqual([-5]);
+      expect(
+        traces.find((trace) => trace.name === "Marked Moon Altitude")?.y,
+      ).toEqual([-7]);
+    });
     const plottedData = JSON.parse(
-      sunPlot?.getAttribute("data-points") ?? "[]",
-    ) as Array<{ x: string[]; y: number[] }>;
-    expect(plottedData[0].x).toEqual([
+      plot.getAttribute("data-points") ?? "[]",
+    ) as Array<{ x: unknown[]; y: number[]; name: string }>;
+    const sunPath = plottedData.find((trace) => trace.name === "Sun Path");
+    const currentSun = plottedData.find(
+      (trace) => trace.name === "Marked Sun Altitude",
+    );
+    const moonPath = plottedData.find((trace) => trace.name === "Moon Path");
+    const currentMoon = plottedData.find(
+      (trace) => trace.name === "Marked Moon Altitude",
+    );
+    expect(sunPath?.x).toEqual([
       "2026-12-28T08:00:00+00:00",
       "2026-12-28T09:00:00+00:00",
     ]);
-    expect(plottedData[0].y).toEqual([10, 20]);
-    expect(plottedData[1].y).toEqual([-5]);
-    const moonPlottedData = JSON.parse(
-      moonPlot?.getAttribute("data-points") ?? "[]",
-    ) as Array<{ x: string[]; y: number[] }>;
-    expect(moonPlottedData[0].x).toEqual(plottedData[0].x);
-    expect(moonPlottedData[1].y).toEqual([-7]);
+    expect(sunPath?.y).toEqual([10, 20]);
+    expect(currentSun?.y).toEqual([-5]);
+    expect(moonPath?.x).toEqual(sunPath?.x);
+    expect(currentMoon?.y).toEqual([-7]);
 
     const dailyRequests = fetchMock.mock.calls.filter(
       ([url]) =>
@@ -317,6 +343,18 @@ describe("Navigator", () => {
         "observer longitude": { value: 0, units: "degrees" },
       });
     }
+
+    fireEvent.change(screen.getByLabelText("Lon."), {
+      target: { value: "-74.5" },
+    });
+    await waitFor(() => {
+      const layout = JSON.parse(
+        plot.getAttribute("data-layout") ?? "{}",
+      ) as { title?: { subtitle?: { text?: string } } };
+      expect(layout.title?.subtitle?.text).toMatch(
+        /\| Lat 00°00'00\.00", Lon -74°30'00\.00" E$/,
+      );
+    });
   });
 
   it("displays and refreshes the Moon position from the Moon API", async () => {

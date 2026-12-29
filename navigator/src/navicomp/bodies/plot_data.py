@@ -15,7 +15,7 @@ def _daily_position(
     L: ValueWithUnits,
     a_datetime: datetime,
 ):
-    step = timedelta(minutes=60)  # TODO from args
+    step = timedelta(minutes=5)  # TODO from args
     begin_time = datetime.combine(a_datetime.date(), time.min, tzinfo=a_datetime.tzinfo)
     end_time = datetime.combine(
         a_datetime.date() + timedelta(days=1), time.min, tzinfo=a_datetime.tzinfo
