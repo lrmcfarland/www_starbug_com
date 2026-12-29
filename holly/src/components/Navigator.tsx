@@ -243,7 +243,7 @@ function CombinedDailyPositionPlot({
                     customdata: sunPath.map((point) =>
                       convertSouthAzimuthToNorth(point.azimuth),
                     ),
-                    name: "Sun Path",
+                    name: "Sun",
                     type: "scatter" as const,
                     mode: "lines+markers" as const,
                     line: { color: "#f59e0b", width: 3 },
@@ -264,7 +264,7 @@ function CombinedDailyPositionPlot({
                     x: [markedTime],
                     y: [sunAltitude.value],
                     customdata: [sunAzimuth.value],
-                    name: "Marked Sun Altitude",
+                    name: "Marked",
                     type: "scatter" as const,
                     mode: "markers" as const,
                     marker: {
@@ -287,7 +287,7 @@ function CombinedDailyPositionPlot({
                     customdata: moonPath.map((point) =>
                       convertSouthAzimuthToNorth(point.azimuth),
                     ),
-                    name: "Moon Path",
+                    name: "Moon",
                     type: "scatter" as const,
                     mode: "lines+markers" as const,
                     line: { color: "#a1a1aa", width: 3 },
@@ -308,7 +308,7 @@ function CombinedDailyPositionPlot({
                     x: [markedTime],
                     y: [moonAltitude.value],
                     customdata: [moonAzimuth.value],
-                    name: "Marked Moon Altitude",
+                    name: "Marked",
                     type: "scatter" as const,
                     mode: "markers" as const,
                     marker: {

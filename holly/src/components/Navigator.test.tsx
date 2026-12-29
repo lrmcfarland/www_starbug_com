@@ -336,22 +336,22 @@ describe("Navigator", () => {
         plot.getAttribute("data-points") ?? "[]",
       ) as Array<{ y: number[]; name: string }>;
       expect(
-        traces.find((trace) => trace.name === "Marked Sun Altitude")?.y,
+        traces.find((trace) => trace.name === "Marked" && trace.y[0] === -5)?.y,
       ).toEqual([-5]);
       expect(
-        traces.find((trace) => trace.name === "Marked Moon Altitude")?.y,
+        traces.find((trace) => trace.name === "Marked" && trace.y[0] === -7)?.y,
       ).toEqual([-7]);
     });
     const plottedData = JSON.parse(
       plot.getAttribute("data-points") ?? "[]",
     ) as Array<{ x: unknown[]; y: number[]; name: string }>;
-    const sunPath = plottedData.find((trace) => trace.name === "Sun Path");
+    const sunPath = plottedData.find((trace) => trace.name === "Sun");
     const currentSun = plottedData.find(
-      (trace) => trace.name === "Marked Sun Altitude",
+      (trace) => trace.name === "Marked" && trace.y[0] === -5,
     );
-    const moonPath = plottedData.find((trace) => trace.name === "Moon Path");
+    const moonPath = plottedData.find((trace) => trace.name === "Moon");
     const currentMoon = plottedData.find(
-      (trace) => trace.name === "Marked Moon Altitude",
+      (trace) => trace.name === "Marked" && trace.y[0] === -7,
     );
     expect(sunPath?.x).toEqual([
       "2026-12-28T08:00:00+00:00",
