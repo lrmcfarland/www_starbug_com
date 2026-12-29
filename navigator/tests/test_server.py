@@ -640,6 +640,24 @@ class TestMoonPositionAPI:
         assert data["altitude"]["units"] == "degrees"
         assert data["azimuth"]["units"] == "degrees"
 
+    def test_valid_daily_moon_position(self, app):
+        response = app.test_client().post(
+            "/api/daily_moon_position",
+            json={
+                "datetime": "2026-12-28T15:00:00+00:00",
+                "observer latitude": {"value": 37.7749, "units": "degrees"},
+                "observer longitude": {"value": 122.4194, "units": "degrees"},
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.get_json()
+        assert len(data["time"]) == 24
+        assert data["time"][0] == "2026-12-28T00:00:00+00:00"
+        assert len(data["altitude"]) == len(data["azimuth"]) == 24
+        assert all(isinstance(value, (int, float)) for value in data["altitude"])
+        assert all(isinstance(value, (int, float)) for value in data["azimuth"])
+
     @pytest.mark.parametrize(
         "payload",
         [

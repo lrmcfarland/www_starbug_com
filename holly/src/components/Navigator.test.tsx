@@ -69,10 +69,11 @@ vi.mock("react-plotly.js", () => ({
   default: ({
     data,
   }: {
-    data: Array<{ x: unknown[]; y: number[] }>;
+    data: Array<{ x: unknown[]; y: number[]; name?: string }>;
   }) =>
     React.createElement("div", {
-      "data-testid": "sun-path-plot",
+      "data-testid": "daily-position-plot",
+      "data-series": data[0]?.name,
       "data-points": JSON.stringify(data),
     }),
 }));
@@ -245,7 +246,10 @@ describe("Navigator", () => {
           if (url === "/api/timezones") {
             return [];
           }
-          if (url === "/api/daily_sun_position") {
+          if (
+            url === "/api/daily_sun_position" ||
+            url === "/api/daily_moon_position"
+          ) {
             return {
               time: [
                 "2026-12-28T08:00:00+00:00",
@@ -264,6 +268,15 @@ describe("Navigator", () => {
               distance: { value: 1, units: "light minutes" },
             };
           }
+          if (url === "/api/moon_position") {
+            return {
+              right_ascension: { value: 1, units: "hours" },
+              declination: { value: 1, units: "degrees" },
+              altitude: { value: -7, units: "degrees" },
+              azimuth: { value: 90, units: "degrees" },
+              distance: { value: 1, units: "light seconds" },
+            };
+          }
           return {};
         },
       }),
@@ -272,9 +285,13 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
-    const plot = await screen.findByTestId("sun-path-plot");
+    const plots = await screen.findAllByTestId("daily-position-plot");
+    const sunPlot = plots.find((plot) => plot.dataset.series === "Sun Path");
+    const moonPlot = plots.find((plot) => plot.dataset.series === "Moon Path");
+    expect(sunPlot).toBeDefined();
+    expect(moonPlot).toBeDefined();
     const plottedData = JSON.parse(
-      plot.getAttribute("data-points") ?? "[]",
+      sunPlot?.getAttribute("data-points") ?? "[]",
     ) as Array<{ x: string[]; y: number[] }>;
     expect(plottedData[0].x).toEqual([
       "2026-12-28T08:00:00+00:00",
@@ -282,14 +299,24 @@ describe("Navigator", () => {
     ]);
     expect(plottedData[0].y).toEqual([10, 20]);
     expect(plottedData[1].y).toEqual([-5]);
+    const moonPlottedData = JSON.parse(
+      moonPlot?.getAttribute("data-points") ?? "[]",
+    ) as Array<{ x: string[]; y: number[] }>;
+    expect(moonPlottedData[0].x).toEqual(plottedData[0].x);
+    expect(moonPlottedData[1].y).toEqual([-7]);
 
-    const dailyRequest = fetchMock.mock.calls.find(
-      ([url]) => url === "/api/daily_sun_position",
+    const dailyRequests = fetchMock.mock.calls.filter(
+      ([url]) =>
+        url === "/api/daily_sun_position" ||
+        url === "/api/daily_moon_position",
     );
-    expect(JSON.parse(String(dailyRequest?.[1]?.body))).toMatchObject({
-      "observer latitude": { value: 0, units: "degrees" },
-      "observer longitude": { value: 0, units: "degrees" },
-    });
+    expect(dailyRequests).toHaveLength(2);
+    for (const [, request] of dailyRequests) {
+      expect(JSON.parse(String(request?.body))).toMatchObject({
+        "observer latitude": { value: 0, units: "degrees" },
+        "observer longitude": { value: 0, units: "degrees" },
+      });
+    }
   });
 
   it("displays and refreshes the Moon position from the Moon API", async () => {
@@ -1273,6 +1300,16 @@ describe("Navigator", () => {
           }),
         });
       }
+      if (url === "/api/daily_moon_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            time: ["2026-12-28T00:00:00+00:00"],
+            altitude: [0],
+            azimuth: [0],
+          }),
+        });
+      }
       if (url === "/api/moon_position") {
         return Promise.resolve({
           ok: true,
@@ -1377,6 +1414,16 @@ describe("Navigator", () => {
         });
       }
       if (url === "/api/daily_sun_position") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            time: ["2026-12-28T00:00:00+00:00"],
+            altitude: [0],
+            azimuth: [0],
+          }),
+        });
+      }
+      if (url === "/api/daily_moon_position") {
         return Promise.resolve({
           ok: true,
           json: async () => ({

@@ -2,29 +2,19 @@
 
 from datetime import datetime, time, timedelta
 import logging
+from collections.abc import Callable
 
 from navicomp import ValueWithUnits
-from navicomp.bodies import sun
+from navicomp.bodies import moon, sun
 from navicomp.transforms.ec_eq_hz import Meeus
 
 
-def daily_sun_position(
+def _daily_position(
+    position_function: Callable[[datetime], dict[str, ValueWithUnits]],
     φ: ValueWithUnits,
     L: ValueWithUnits,
     a_datetime: datetime,
 ):
-    """Daily sun position.
-
-    Args:
-        φ (ValueWithUnits): Observer's latitude positive north,
-            negative south of the equator.
-        L (ValueWithUnits): Observer's longitude positive west,
-            negative east of Greenwich.
-        a_datetime (datetime): datetime of observation.
-
-    Returns:
-        table of sun position data.
-    """
     step = timedelta(minutes=60)  # TODO from args
     begin_time = datetime.combine(a_datetime.date(), time.min, tzinfo=a_datetime.tzinfo)
     end_time = datetime.combine(
@@ -42,20 +32,38 @@ def daily_sun_position(
     while current_time < end_time:
 
         logging.debug(f"current time {current_time.isoformat()}")
-        sun_position = sun.Meeus.sun_position_la(current_time)
+        body_position = position_function(current_time)
         horizontal_position = Meeus.Eq2Hz(
-            sun_position["right_ascension"],
-            sun_position["declination"],
+            body_position["right_ascension"],
+            body_position["declination"],
             φ,
             L,
             current_time,
         )
         data["time"].append(current_time)
-        data["right_ascension"].append(sun_position["right_ascension"]["value"])
-        data["declination"].append(sun_position["declination"]["value"])
+        data["right_ascension"].append(body_position["right_ascension"]["value"])
+        data["declination"].append(body_position["declination"]["value"])
         data["altitude"].append(horizontal_position["altitude"]["value"])
         data["azimuth"].append(horizontal_position["azimuth"]["value"])
 
         current_time += step
 
     return data
+
+
+def daily_sun_position(
+    φ: ValueWithUnits,
+    L: ValueWithUnits,
+    a_datetime: datetime,
+):
+    """Daily Sun position data for plotting."""
+    return _daily_position(sun.Meeus.sun_position_la, φ, L, a_datetime)
+
+
+def daily_moon_position(
+    φ: ValueWithUnits,
+    L: ValueWithUnits,
+    a_datetime: datetime,
+):
+    """Daily Moon position data for plotting."""
+    return _daily_position(moon.Meeus.moon_position, φ, L, a_datetime)
