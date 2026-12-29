@@ -913,7 +913,9 @@ function SunPositionDisplay({
                 <td>{markedTime}</td>
               </tr>
               <tr>
-                <th scope="row">Dec</th>
+                <th title="Declination" scope="row">
+                  Dec
+                </th>
                 <td className="navigator-sun-dec-value">
                   {sunDec?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(sunDec, isDMSFormat, {
@@ -924,7 +926,9 @@ function SunPositionDisplay({
                 </td>
               </tr>
               <tr>
-                <th scope="row">R.A.</th>
+                <th title="Right ascension" scope="row">
+                  R.A.
+                </th>
                 <td className="navigator-sun-ra-value">
                   {sunRA?.timestamp === markedTimestamp
                     ? formatSiderealMeasurement(sunRA, isDMSFormat, {
@@ -1021,7 +1025,9 @@ function MoonPositionDisplay({
               <td>{markedTime}</td>
             </tr>
             <tr>
-              <th scope="row">Dec</th>
+              <th title="Declination" scope="row">
+                Dec
+              </th>
               <td className="navigator-moon-dec-value">
                 {moonDec?.timestamp === markedTimestamp
                   ? formatSiderealMeasurement(moonDec, isDMSFormat, {
@@ -1032,7 +1038,9 @@ function MoonPositionDisplay({
               </td>
             </tr>
             <tr>
-              <th scope="row">R.A.</th>
+              <th title="Right ascension" scope="row">
+                R.A.
+              </th>
               <td className="navigator-moon-ra-value">
                 {moonRA?.timestamp === markedTimestamp
                   ? formatSiderealMeasurement(moonRA, isDMSFormat, {

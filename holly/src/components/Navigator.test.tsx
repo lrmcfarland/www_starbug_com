@@ -174,6 +174,11 @@ describe("Navigator", () => {
 
     render(<Navigator />);
 
+    expect(screen.getAllByRole("row", { name: /Dec/ })[0].querySelector("th"))
+      .toHaveAttribute("title", "Declination");
+    expect(screen.getAllByRole("row", { name: /R\.A\./ })[0].querySelector("th"))
+      .toHaveAttribute("title", "Right ascension");
+
     const sunRightAscension = document.querySelector(
       ".navigator-sun-ra-value",
     )!;
